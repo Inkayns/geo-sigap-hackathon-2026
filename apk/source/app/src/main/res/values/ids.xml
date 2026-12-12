@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_map_base_key" type="id" />
+    <item name="tag_map_focus_key" type="id" />
+    <item name="tag_map_html_holder" type="id" />
+</resources>

@@ -1,0 +1,21 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke berkas sensitif & direktori internal Laravel
+    RewriteRule ^(\.env|composer\.(json|lock)|artisan|phpunit\.xml)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
+
+    # Layani berkas statis di public/ (assets/, downloads/, favicon, robots.txt)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(assets/.*|downloads/.*|favicon\.ico|robots\.txt)$ public/$1 [L]
+
+    # Teruskan seluruh rute web & API ke Laravel front-controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>

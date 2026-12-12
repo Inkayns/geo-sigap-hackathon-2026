@@ -1,0 +1,24 @@
+# Kredensial, Vault & Environment (Kepatuhan NDA)
+.env
+.env.*
+!.env.example
+*.key
+*.log
+storage/app/geosigap/.vault.enc
+storage/app/geosigap/.magma_login.lock
+storage/app/geosigap/live_signal.json
+web/.env
+web/vendor/
+web/storage/app/geosigap/.vault.enc
+web/storage/app/geosigap/.magma_login.lock
+web/storage/app/geosigap/live_signal.json
+
+# Android Build & IDE
+apk/source/.gradle/
+apk/source/.idea/
+apk/source/build/
+apk/source/app/build/
+apk/source/local.properties
+*.iml
+.DS_Store
+Thumbs.db
