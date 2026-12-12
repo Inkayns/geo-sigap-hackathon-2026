@@ -42,9 +42,10 @@
 
       <div class="lp-actions">
         <input type="checkbox" id="sound-enabled" checked hidden>
-        <button type="button" class="sound-pill" id="btn-open-notif-form" title="Pusat Notifikasi &amp; Form Konfirmasi Keselamatan" style="cursor:pointer;font-family:inherit;background:#fff;border:1px solid #cbd5e1;color:#0f2d5c">
+        <button type="button" class="sound-pill" id="btn-open-notif-form" title="Pusat Notifikasi Peringatan" style="cursor:pointer;font-family:inherit;background:#fff;border:1px solid #cbd5e1;color:#0f2d5c;position:relative">
           <svg class="nav-svg" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span>Notifikasi</span>
+          <span id="notif-badge-count" class="is-hidden" style="background:#dc2626;color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:1px 6px;margin-left:2px">0</span>
         </button>
         <a href="{{ route('admin.panel') }}" class="lp-login-btn" style="text-decoration:none" title="Masuk ke Portal Administrator">
           <svg class="nav-svg" viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -656,21 +657,38 @@
   </div>
 
   <div id="notif-confirm-modal" class="vault-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
-    <div class="vault-modal-card" style="max-width:520px">
+    <div class="vault-modal-card" style="max-width:540px">
       <div class="vault-modal-head">
         <div>
-          <strong id="notif-modal-title">Notifikasi &amp; Form Konfirmasi Keselamatan</strong>
-          <small>Laporkan kondisi Anda atau warga sekitar langsung ke basis data Tim SAR &amp; BPBD</small>
+          <strong id="notif-modal-title">Pusat Notifikasi GEO-SIGAP</strong>
+          <small id="notif-modal-sub">Pilih notifikasi kejadian gunung api terbaru untuk mengisi konfirmasi keselamatan</small>
         </div>
         <button type="button" class="btn light small" id="btn-close-notif-form">Tutup</button>
       </div>
-      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+
+      <!-- STEP 1: DAFTAR NOTIFIKASI -->
+      <div id="notif-inbox-view" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:70vh;overflow-y:auto">
+        <div id="notif-inbox-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <!-- STEP 2: FORM KONFIRMASI UNTUK KEJADIAN YANG DIPILIH -->
+      <div id="notif-form-view" class="is-hidden" style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;max-height:74vh;overflow-y:auto">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px">
+          <div>
+            <small style="display:block;font-size:10.5px;font-weight:700;color:#1d4ed8;text-transform:uppercase">Konfirmasi untuk Kejadian:</small>
+            <strong id="nf-event-banner" style="font-size:13.5px;color:#0f2d5c">—</strong>
+          </div>
+          <button type="button" class="btn light small" id="btn-notif-back">← Daftar</button>
+        </div>
+
         <div style="display:flex;gap:8px">
           <button type="button" class="btn safe small" id="nf-mode-safe" style="flex:1">✓ Saya Selamat</button>
-          <button type="button" class="btn danger small" id="nf-mode-help" style="flex:1;opacity:0.75">⚠ Saya Butuh Bantuan</button>
+          <button type="button" class="btn danger small" id="nf-mode-help" style="flex:1;opacity:0.65">⚠ Saya Butuh Bantuan</button>
         </div>
         <form id="notif-confirm-form" style="display:flex;flex-direction:column;gap:10px">
           <input type="hidden" id="nf-status" value="selamat">
+          <input type="hidden" id="nf-event-title" value="">
+          <input type="hidden" id="nf-event-level" value="3">
           <div class="ts-input-group">
             <label for="nf-name">Nama Lengkap *</label>
             <input id="nf-name" class="ts-field" required placeholder="Contoh: Budi Santoso">
@@ -698,7 +716,7 @@
             <textarea id="nf-notes" class="ts-field" rows="2" placeholder="Kondisi saat ini atau kebutuhan evakuasi..."></textarea>
           </div>
           <div id="nf-feedback" style="font-size:12px;font-weight:700;min-height:18px"></div>
-          <button type="submit" class="btn" id="nf-submit-btn" style="width:100%">Kirim Konfirmasi Selamat ke SQL</button>
+          <button type="submit" class="btn safe" id="nf-submit-btn" style="width:100%">Kirim Konfirmasi Selamat ke SQL</button>
         </form>
       </div>
     </div>

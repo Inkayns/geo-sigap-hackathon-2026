@@ -13,6 +13,6 @@
   @yield('content')
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="assets/app.js?v=37"></script>
+  <script src="assets/app.js?v=38"></script>
 </body>
 </html>

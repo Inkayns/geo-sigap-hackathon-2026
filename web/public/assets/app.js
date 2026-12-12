@@ -1178,14 +1178,38 @@ document.getElementById('sar-buried-sim-btn')?.addEventListener('click', async (
 });
 document.getElementById('btn-refresh-sar-all')?.addEventListener('click', () => { loadConfirmations(); loadSarBeacons(); });
 
-// Pusat Notifikasi & Form Konfirmasi Keselamatan (Navbar pojok kanan atas)
+// Pusat Notifikasi (Daftar Kejadian -> Klik Kejadian Aktif/Terbaru -> Form Konfirmasi Keselamatan)
 const notifModal = document.getElementById('notif-confirm-modal');
+const notifInboxView = document.getElementById('notif-inbox-view');
+const notifInboxList = document.getElementById('notif-inbox-list');
+const notifFormView = document.getElementById('notif-form-view');
+const notifBadgeCount = document.getElementById('notif-badge-count');
 const nfStatusInput = document.getElementById('nf-status');
+const nfEventTitle = document.getElementById('nf-event-title');
+const nfEventLevel = document.getElementById('nf-event-level');
+const nfEventBanner = document.getElementById('nf-event-banner');
 const nfHelpExtra = document.getElementById('nf-help-extra');
 const nfModeSafe = document.getElementById('nf-mode-safe');
 const nfModeHelp = document.getElementById('nf-mode-help');
 const nfSubmitBtn = document.getElementById('nf-submit-btn');
 const nfFeedback = document.getElementById('nf-feedback');
+
+let cachedNotifications = [];
+
+function parseLevelFromText(txt) {
+  const s = String(txt || '').toLowerCase();
+  if (s.includes('level iv') || s.includes('level 4') || s.includes('awas') || s.includes('level_4')) return 4;
+  if (s.includes('level iii') || s.includes('level 3') || s.includes('siaga') || s.includes('level_3')) return 3;
+  if (s.includes('level ii') || s.includes('level 2') || s.includes('waspada') || s.includes('level_2')) return 2;
+  return 1;
+}
+
+function levelBadgeStyle(lv) {
+  if (lv >= 4) return { bg: '#fee2e2', fg: '#b91c1c', label: 'LEVEL IV · AWAS' };
+  if (lv === 3) return { bg: '#ffedd5', fg: '#c2410c', label: 'LEVEL III · SIAGA' };
+  if (lv === 2) return { bg: '#fef3c7', fg: '#b45309', label: 'LEVEL II · WASPADA' };
+  return { bg: '#dcfce7', fg: '#15803d', label: 'LEVEL I · NORMAL' };
+}
 
 function setNotifFormMode(mode) {
   if (!nfStatusInput) return;
@@ -1203,14 +1227,121 @@ function setNotifFormMode(mode) {
   }
 }
 
-document.getElementById('btn-open-notif-form')?.addEventListener('click', () => {
+function showNotifInbox() {
+  notifFormView?.classList.add('is-hidden');
+  notifInboxView?.classList.remove('is-hidden');
+}
+
+function openFormForNotification(item) {
+  if (!item || item.level < 2) return;
   if (nfFeedback) nfFeedback.textContent = '';
+  if (nfEventTitle) nfEventTitle.value = item.title;
+  if (nfEventLevel) nfEventLevel.value = String(item.level);
+  if (nfEventBanner) nfEventBanner.textContent = item.title;
   const locEl = document.getElementById('nf-location');
   if (locEl && !locEl.value.trim()) locEl.value = state.userRegion || '';
   setNotifFormMode('selamat');
+  notifInboxView?.classList.add('is-hidden');
+  notifFormView?.classList.remove('is-hidden');
+}
+
+async function refreshNotificationInbox() {
+  const items = [];
+  const seenKeys = new Set();
+  try {
+    const sigRes = await fetch('api/alert_signal.php').then((r) => r.json());
+    if (sigRes?.active && sigRes?.signal) {
+      const s = sigRes.signal;
+      const key = `sig_${s.event_title}_${s.level}`;
+      seenKeys.add(key);
+      items.push({
+        id: s.signal_id || key,
+        title: s.event_title || `${s.volcano_name} — Level ${s.level}`,
+        level: Number(s.level || 2),
+        time: 'SEDANG AKTIF SEKARANG',
+        desc: 'Peringatan aktif terbaru. Ketuk untuk mengisi konfirmasi Saya Selamat atau Saya Butuh Bantuan.',
+        isActive: true,
+      });
+    }
+  } catch (_) {}
+
+  try {
+    const logRes = await fetch('api/broadcast_citizens.php').then((r) => r.json());
+    const logs = Array.isArray(logRes?.logs) ? logRes.logs : [];
+    for (const lg of logs) {
+      if (lg.channel !== 'sql_4zone_engine') continue;
+      const lv = parseLevelFromText(lg.delivery_mode || lg.event_ref);
+      const title = lg.event_ref || 'Pemantauan Gunung Api';
+      const key = `log_${title}_${lg.created_at}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      items.push({
+        id: String(lg.id || key),
+        title,
+        level: lv,
+        time: lg.created_at || 'Baru saja',
+        desc: lv >= 2
+          ? 'Kejadian / uji peringatan tercatat. Ketuk untuk mengisi konfirmasi keselamatan.'
+          : 'Laporan kondisi normal/stabil. Tidak memerlukan form konfirmasi darurat.',
+        isActive: false,
+      });
+      if (items.length >= 10) break;
+    }
+  } catch (_) {}
+
+  cachedNotifications = items;
+  const actionableCount = items.filter((it) => it.level >= 2).length;
+  if (notifBadgeCount) {
+    if (actionableCount > 0) {
+      notifBadgeCount.textContent = String(actionableCount);
+      notifBadgeCount.classList.remove('is-hidden');
+    } else {
+      notifBadgeCount.classList.add('is-hidden');
+    }
+  }
+
+  if (!notifInboxList) return;
+  if (!items.length) {
+    notifInboxList.innerHTML = `
+      <div style="text-align:center;padding:24px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px">
+        <strong style="display:block;color:#0f2d5c;font-size:13.5px;margin-bottom:4px">Belum Ada Notifikasi Kejadian Aktif</strong>
+        <small style="color:#64748b;font-size:12px;line-height:1.5">Form konfirmasi Saya Selamat &amp; Saya Butuh Bantuan hanya dapat diisi ketika ada peringatan gunung api atau hasil uji sistem (Level II–IV).</small>
+      </div>`;
+    return;
+  }
+
+  notifInboxList.innerHTML = items.map((it, idx) => {
+    const st = levelBadgeStyle(it.level);
+    const canConfirm = it.level >= 2;
+    const border = it.isActive ? `2px solid ${st.fg}` : '1px solid #dbe5f1';
+    const cursor = canConfirm ? 'cursor:pointer' : 'cursor:default;opacity:0.86';
+    return `
+      <div data-notif-idx="${idx}" style="border:${border};border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:5px;${cursor}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="background:${st.bg};color:${st.fg};font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px">${st.label}</span>
+          <small style="font-size:11px;color:#64748b;font-weight:600">${it.time}</small>
+        </div>
+        <strong style="font-size:13.5px;color:#0f2d5c">${it.title}</strong>
+        <small style="font-size:12px;color:#475569;line-height:1.45">${it.desc}</small>
+        ${canConfirm ? `<span style="font-size:11.5px;font-weight:800;color:#1d63dc;margin-top:2px">Isi Konfirmasi Selamat / Butuh Bantuan →</span>` : ''}
+      </div>`;
+  }).join('');
+
+  notifInboxList.querySelectorAll('[data-notif-idx]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const it = cachedNotifications[Number(el.dataset.notifIdx)];
+      if (it && it.level >= 2) openFormForNotification(it);
+    });
+  });
+}
+
+document.getElementById('btn-open-notif-form')?.addEventListener('click', async () => {
+  showNotifInbox();
   notifModal?.classList.remove('is-hidden');
+  await refreshNotificationInbox();
 });
 document.getElementById('btn-close-notif-form')?.addEventListener('click', () => notifModal?.classList.add('is-hidden'));
+document.getElementById('btn-notif-back')?.addEventListener('click', showNotifInbox);
 notifModal?.addEventListener('click', (e) => {
   if (e.target === notifModal) notifModal.classList.add('is-hidden');
 });
@@ -1242,8 +1373,8 @@ document.getElementById('notif-confirm-form')?.addEventListener('submit', async 
         lng: state.userLng,
         location_label: document.getElementById('nf-location')?.value.trim() || state.userRegion,
         notes: document.getElementById('nf-notes')?.value.trim() || '',
-        event_level: 3,
-        event_title: 'Konfirmasi Keselamatan Warga',
+        event_level: Number(nfEventLevel?.value || 3),
+        event_title: nfEventTitle?.value || 'Konfirmasi Keselamatan Warga',
       }),
     }).then((r) => r.json());
     if (!res.ok) throw new Error(res.message || 'Gagal menyimpan laporan.');
@@ -1262,6 +1393,8 @@ document.getElementById('notif-confirm-form')?.addEventListener('submit', async 
     if (nfSubmitBtn) nfSubmitBtn.disabled = false;
   }
 });
+
+refreshNotificationInbox();
 
 // Init
 (async () => {

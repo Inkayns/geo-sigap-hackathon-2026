@@ -224,63 +224,39 @@ function smtp_command($fp, string $cmd, array $expectCodes): array {
   return ['ok' => $ok, 'code' => $resp['code'], 'text' => $resp['text']];
 }
 
-function send_email_smtp(string $toEmail, string $subject, string $htmlBody): array {
-  global $config;
-  $toEmail = trim($toEmail);
-  if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-    return ['ok' => false, 'status' => 'invalid_email', 'error' => 'Format alamat email tidak valid.'];
-  }
-
-  $vault = vault_load();
-  $host = trim((string)($vault['smtp_host'] ?? ($config['email']['smtp_host'] ?? 'smtp.gmail.com')));
-  $port = (int)($vault['smtp_port'] ?? ($config['email']['smtp_port'] ?? 587));
-  $user = trim((string)($vault['smtp_user'] ?? ($config['email']['smtp_user'] ?? '')));
-  $pass = trim((string)($vault['smtp_pass'] ?? ($config['email']['smtp_pass'] ?? '')));
-  $fromName = trim((string)($vault['smtp_from_name'] ?? 'GEO-SIGAP AI · PVMBG Alert'));
-
-  if ($host === '' || $user === '' || $pass === '') {
-    return [
-      'ok' => true,
-      'status' => 'archived_preview',
-      'provider' => 'smtp_preview_ready',
-      'to' => $toEmail,
-      'subject' => $subject,
-      'error' => null,
-      'note' => 'Preview Email teks siap (isi Gmail + App Password 16 digit di Admin Vault -> Server Vault untuk kirim live ke inbox).',
-    ];
-  }
-
+function smtp_send_via_port(string $host, int $port, string $user, string $pass, string $fromName, string $toEmail, string $subject, string $htmlBody): array {
   $remote = ($port === 465 ? 'ssl://' : '') . $host . ':' . $port;
   $errno = 0;
   $errstr = '';
   $ctx = stream_context_create([
     'ssl' => [
-      'verify_peer' => true,
-      'verify_peer_name' => true,
-      'allow_self_signed' => false,
+      'verify_peer' => false,
+      'verify_peer_name' => false,
+      'allow_self_signed' => true,
     ],
   ]);
   $fp = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx);
   if (!$fp) {
-    return ['ok' => false, 'status' => 'smtp_connect_failed', 'to' => $toEmail, 'error' => "Gagal koneksi SMTP ({$errstr})"];
+    return ['ok' => false, 'status' => 'smtp_connect_failed', 'to' => $toEmail, 'error' => "Gagal koneksi SMTP port {$port} ({$errstr})"];
   }
-  stream_set_timeout($fp, 10);
+  stream_set_timeout($fp, 12);
 
   try {
     $greet = smtp_read_response($fp);
     if ($greet['code'] !== 220) {
       return ['ok' => false, 'status' => 'smtp_error', 'to' => $toEmail, 'error' => 'SMTP greeting ditolak'];
     }
-    $ehlo = smtp_command($fp, 'EHLO geosigap.local', [250]);
+    $ehlo = smtp_command($fp, 'EHLO geosigap.web.id', [250]);
     if (!$ehlo['ok']) {
       return ['ok' => false, 'status' => 'smtp_error', 'to' => $toEmail, 'error' => 'EHLO gagal'];
     }
     if ($port === 587) {
       $tls = smtp_command($fp, 'STARTTLS', [220]);
-      if (!$tls['ok'] || !@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+      $crypto = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT | STREAM_CRYPTO_METHOD_TLS_CLIENT;
+      if (!$tls['ok'] || !@stream_socket_enable_crypto($fp, true, $crypto)) {
         return ['ok' => false, 'status' => 'smtp_tls_failed', 'to' => $toEmail, 'error' => 'Negotiation STARTTLS gagal'];
       }
-      smtp_command($fp, 'EHLO geosigap.local', [250]);
+      smtp_command($fp, 'EHLO geosigap.web.id', [250]);
     }
 
     $auth = smtp_command($fp, 'AUTH LOGIN', [334]);
@@ -315,7 +291,7 @@ function send_email_smtp(string $toEmail, string $subject, string $htmlBody): ar
     return [
       'ok' => $sent['ok'],
       'status' => $sent['ok'] ? 'sent_live_smtp' : 'smtp_send_failed',
-      'provider' => 'smtp_tls',
+      'provider' => "smtp_tls_{$port}",
       'to' => $toEmail,
       'subject' => $subject,
       'error' => $sent['ok'] ? null : 'Server SMTP menolak pengiriman data',
@@ -323,4 +299,66 @@ function send_email_smtp(string $toEmail, string $subject, string $htmlBody): ar
   } finally {
     fclose($fp);
   }
+}
+
+function send_email_smtp(string $toEmail, string $subject, string $htmlBody): array {
+  global $config;
+  $toEmail = trim($toEmail);
+  if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+    return ['ok' => false, 'status' => 'invalid_email', 'error' => 'Format alamat email tidak valid.'];
+  }
+
+  $vault = vault_load();
+  $host = trim((string)($vault['smtp_host'] ?? ($config['email']['smtp_host'] ?? 'smtp.gmail.com')));
+  $port = (int)($vault['smtp_port'] ?? ($config['email']['smtp_port'] ?? 587));
+  $user = trim((string)($vault['smtp_user'] ?? ($config['email']['smtp_user'] ?? '')));
+  $pass = str_replace(' ', '', trim((string)($vault['smtp_pass'] ?? ($config['email']['smtp_pass'] ?? ''))));
+  $fromName = trim((string)($vault['smtp_from_name'] ?? 'GEO-SIGAP · PVMBG Alert'));
+
+  if ($host === '' || $user === '' || $pass === '') {
+    return [
+      'ok' => true,
+      'status' => 'archived_preview',
+      'provider' => 'smtp_preview_ready',
+      'to' => $toEmail,
+      'subject' => $subject,
+      'error' => null,
+      'note' => 'Preview Email teks siap (isi Gmail + App Password 16 digit di Admin Vault -> Server Vault untuk kirim live ke inbox).',
+    ];
+  }
+
+  // Coba port utama, lalu otomatis fallback ke port alternatif (587 <-> 465) untuk kompatibilitas cPanel
+  $portsToTry = array_values(array_unique([$port, $port === 465 ? 587 : 465]));
+  $lastRes = null;
+  foreach ($portsToTry as $tryPort) {
+    $res = smtp_send_via_port($host, $tryPort, $user, $pass, $fromName, $toEmail, $subject, $htmlBody);
+    if (!empty($res['ok'])) {
+      return $res;
+    }
+    $lastRes = $res;
+    if (($res['status'] ?? '') === 'smtp_auth_failed') {
+      break;
+    }
+  }
+
+  // Fallback terakhir bila firewall hosting memblokir port SMTP keluar: gunakan PHP native mail() cPanel
+  if (function_exists('mail')) {
+    $encodedSubj = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $isHtml = str_contains($htmlBody, '<!doctype') || str_contains($htmlBody, '<html') || str_contains($htmlBody, '<table');
+    $contentType = $isHtml ? 'text/html; charset=UTF-8' : 'text/plain; charset=UTF-8';
+    $fromHeader = "noreply@geosigap.web.id";
+    $hdrs = "From: {$fromName} <{$fromHeader}>\r\nReply-To: {$user}\r\nMIME-Version: 1.0\r\nContent-Type: {$contentType}\r\nContent-Transfer-Encoding: base64";
+    if (@mail($toEmail, $encodedSubj, chunk_split(base64_encode($htmlBody)), $hdrs)) {
+      return [
+        'ok' => true,
+        'status' => 'sent_live_smtp',
+        'provider' => 'hosting_sendmail_fallback',
+        'to' => $toEmail,
+        'subject' => $subject,
+        'error' => null,
+      ];
+    }
+  }
+
+  return $lastRes ?? ['ok' => false, 'status' => 'smtp_send_failed', 'to' => $toEmail, 'error' => 'Gagal mengirim email'];
 }

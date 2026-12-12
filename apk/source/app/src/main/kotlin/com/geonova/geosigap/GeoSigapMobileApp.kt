@@ -330,10 +330,40 @@ fun GeoSigapMobileApp() {
         selectedTab = 0
     }
 
+    data class AppNotifItem(
+        val id: String,
+        val title: String,
+        val level: Int,
+        val timeText: String,
+        val desc: String
+    )
+    var notifHistory by remember { mutableStateOf<List<AppNotifItem>>(emptyList()) }
     var showNotifConfirmDialog by remember { mutableStateOf(false) }
+
+    fun pushNotifItem(title: String, level: Int, desc: String) {
+        val nowTxt = java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date())
+        val item = AppNotifItem(
+            id = "n_${System.currentTimeMillis()}_$level",
+            title = title,
+            level = level,
+            timeText = nowTxt,
+            desc = desc
+        )
+        notifHistory = (listOf(item) + notifHistory).take(12)
+    }
 
     fun trigger4ZoneBroadcast(level: Int) {
         val vol = selectedTestVolcano
+        val lvLabel = HazardCalculator.pvmbgLevelSpec(level).label
+        pushNotifItem(
+            title = "${vol.name} — $lvLabel",
+            level = level,
+            desc = if (level >= 2) {
+                "Peringatan uji/kejadian terbaru. Ketuk untuk mengisi konfirmasi Saya Selamat atau Saya Butuh Bantuan."
+            } else {
+                "Kondisi stabil (Level I Normal). Tidak memerlukan form konfirmasi darurat."
+            }
+        )
         prefs.edit()
             .putString("tester_wa", testExtraWa.trim())
             .putString("tester_email", testExtraEmail.trim())
@@ -420,6 +450,7 @@ fun GeoSigapMobileApp() {
             userLat = userLat,
             userLng = userLng,
             locationLabel = locationLabel,
+            notifications = notifHistory.map { Triple(it.title, it.level, "${it.timeText} · ${it.desc}") },
             onDismiss = { showNotifConfirmDialog = false }
         )
     }
@@ -2073,9 +2104,11 @@ private fun SafetyConfirmDialog(
     userLat: Double,
     userLng: Double,
     locationLabel: String,
+    notifications: List<Triple<String, Int, String>>,
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    var selectedEvent by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var mode by remember { mutableStateOf("selamat") }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -2091,130 +2124,217 @@ private fun SafetyConfirmDialog(
         containerColor = Color.White,
         title = {
             Column {
-                Text("Notifikasi & Konfirmasi Keselamatan", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = NavyDark)
-                Text("Laporkan kondisi Anda atau warga sekitar ke SQL Tim SAR.", fontSize = 11.sp, color = MutedText)
+                Text(
+                    if (selectedEvent == null) "Pusat Notifikasi GEO-SIGAP" else "Konfirmasi Keselamatan",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    color = NavyDark
+                )
+                Text(
+                    if (selectedEvent == null) {
+                        "Ketuk notifikasi kejadian gunung api terbaru (Level II–IV) untuk mengisi konfirmasi."
+                    } else {
+                        "Kejadian: ${selectedEvent!!.first}"
+                    },
+                    fontSize = 11.sp,
+                    color = MutedText
+                )
             }
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
-                        onClick = { mode = "selamat"; feedback = "" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (mode == "selamat") SafeGreen else Color(0xFFE2E8F0),
-                            contentColor = if (mode == "selamat") Color.White else NavyDark
-                        ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(36.dp)
-                    ) { Text("✓ Saya Selamat", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-
-                    Button(
-                        onClick = { mode = "butuh_bantuan"; feedback = "" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (mode == "butuh_bantuan") DangerRed else Color(0xFFE2E8F0),
-                            contentColor = if (mode == "butuh_bantuan") Color.White else NavyDark
-                        ),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(36.dp)
-                    ) { Text("⚠ Butuh Bantuan", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                }
-
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nama Lengkap *", fontSize = 11.5.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text("No. WA / Telepon", fontSize = 11.5.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = loc,
-                    onValueChange = { loc = it },
-                    label = { Text("Lokasi / Posko Saat Ini", fontSize = 11.5.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (mode == "butuh_bantuan") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = injured,
-                            onValueChange = { injured = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Luka/Terjebak", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = casualty,
-                            onValueChange = { casualty = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Korban Jiwa", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
+            if (selectedEvent == null) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (notifications.isEmpty()) {
+                        Surface(
+                            color = Color(0xFFF8FAFC),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, BorderSoft),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("Belum Ada Notifikasi Kejadian Aktif", fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, color = NavyDark)
+                                Text(
+                                    "Form Saya Selamat & Saya Butuh Bantuan hanya muncul saat ada peringatan gunung api atau hasil uji sistem (Level II–IV).",
+                                    fontSize = 11.sp,
+                                    color = MutedText,
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
+                    } else {
+                        notifications.forEach { (title, lv, subtitle) ->
+                            val badgeCol = when {
+                                lv >= 4 -> DangerRed
+                                lv == 3 -> VolcanoOrange
+                                lv == 2 -> CautionAmber
+                                else -> SafeGreen
+                            }
+                            val badgeLbl = when {
+                                lv >= 4 -> "LEVEL IV · AWAS"
+                                lv == 3 -> "LEVEL III · SIAGA"
+                                lv == 2 -> "LEVEL II · WASPADA"
+                                else -> "LEVEL I · NORMAL"
+                            }
+                            val canConfirm = lv >= 2
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(if (canConfirm) 1.5.dp else 1.dp, if (canConfirm) badgeCol.copy(alpha = 0.45f) else BorderSoft),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = canConfirm) {
+                                        selectedEvent = Pair(title, lv)
+                                        feedback = ""
+                                    }
+                            ) {
+                                Column(modifier = Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(badgeLbl, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = badgeCol)
+                                    Text(title, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = NavyDark)
+                                    Text(subtitle, fontSize = 11.sp, color = MutedText, lineHeight = 15.sp)
+                                    if (canConfirm) {
+                                        Text("Isi Konfirmasi Selamat / Butuh Bantuan →", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = RoyalBlue)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text("Keterangan Tambahan", fontSize = 11.5.sp) },
-                    maxLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (feedback.isNotBlank()) {
-                    Text(
-                        feedback,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (feedback.startsWith("✓")) Color(0xFF166534) else DangerRed
+            } else {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(
+                        onClick = { selectedEvent = null; feedback = "" },
+                        contentPadding = PaddingValues(0.dp)
+                    ) { Text("← Kembali ke Daftar Notifikasi", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = RoyalBlue) }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { mode = "selamat"; feedback = "" },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (mode == "selamat") SafeGreen else Color(0xFFE2E8F0),
+                                contentColor = if (mode == "selamat") Color.White else NavyDark
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).height(36.dp)
+                        ) { Text("✓ Saya Selamat", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+
+                        Button(
+                            onClick = { mode = "butuh_bantuan"; feedback = "" },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (mode == "butuh_bantuan") DangerRed else Color(0xFFE2E8F0),
+                                contentColor = if (mode == "butuh_bantuan") Color.White else NavyDark
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).height(36.dp)
+                        ) { Text("⚠ Butuh Bantuan", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    }
+
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Nama Lengkap *", fontSize = 11.5.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = phone,
+                        onValueChange = { phone = it },
+                        label = { Text("No. WA / Telepon", fontSize = 11.5.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = loc,
+                        onValueChange = { loc = it },
+                        label = { Text("Lokasi / Posko Saat Ini", fontSize = 11.5.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (mode == "butuh_bantuan") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = injured,
+                                onValueChange = { injured = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Luka/Terjebak", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = casualty,
+                                onValueChange = { casualty = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Korban Jiwa", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Keterangan Tambahan", fontSize = 11.5.sp) },
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (feedback.isNotBlank()) {
+                        Text(
+                            feedback,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (feedback.startsWith("✓")) Color(0xFF166534) else DangerRed
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            Button(
-                enabled = !busy,
-                onClick = {
-                    if (name.trim().isEmpty()) {
-                        feedback = "Nama lengkap wajib diisi."
-                        return@Button
-                    }
-                    busy = true
-                    feedback = ""
-                    scope.launch {
-                        val inj = if (mode == "butuh_bantuan") injured.toIntOrNull() ?: 0 else 0
-                        val cas = if (mode == "butuh_bantuan") casualty.toIntOrNull() ?: 0 else 0
-                        val finalStatus = if (cas > 0) "korban_jiwa" else mode
-                        val (ok, msg) = HazardCalculator.submitVictimConfirmation(
-                            serverUrl = serverUrl,
-                            reporterName = name.trim(),
-                            phone = phone.trim(),
-                            conditionStatus = finalStatus,
-                            injuredCount = inj,
-                            casualtyCount = cas,
-                            lat = userLat,
-                            lng = userLng,
-                            locationLabel = loc.trim().ifBlank { locationLabel },
-                            notes = notes.trim(),
-                            eventLevel = 3,
-                            eventTitle = "Konfirmasi Keselamatan Mobile",
-                            beaconUid = ""
-                        )
-                        busy = false
-                        feedback = if (ok) "✓ Laporan berhasil dikirim ke SQL Tim SAR." else msg.ifBlank { "Gagal terhubung ke server, coba lagi." }
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = if (mode == "butuh_bantuan") DangerRed else SafeGreen)
-            ) { Text(if (busy) "Mengirim..." else "Kirim Laporan", fontWeight = FontWeight.Bold) }
+            if (selectedEvent != null) {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        if (name.trim().isEmpty()) {
+                            feedback = "Nama lengkap wajib diisi."
+                            return@Button
+                        }
+                        busy = true
+                        feedback = ""
+                        val ev = selectedEvent!!
+                        scope.launch {
+                            val inj = if (mode == "butuh_bantuan") injured.toIntOrNull() ?: 0 else 0
+                            val cas = if (mode == "butuh_bantuan") casualty.toIntOrNull() ?: 0 else 0
+                            val finalStatus = if (cas > 0) "korban_jiwa" else mode
+                            val (ok, msg) = HazardCalculator.submitVictimConfirmation(
+                                serverUrl = serverUrl,
+                                reporterName = name.trim(),
+                                phone = phone.trim(),
+                                conditionStatus = finalStatus,
+                                injuredCount = inj,
+                                casualtyCount = cas,
+                                lat = userLat,
+                                lng = userLng,
+                                locationLabel = loc.trim().ifBlank { locationLabel },
+                                notes = notes.trim(),
+                                eventLevel = ev.second,
+                                eventTitle = ev.first,
+                                beaconUid = ""
+                            )
+                            busy = false
+                            feedback = if (ok) "✓ Laporan berhasil dikirim ke SQL Tim SAR." else msg.ifBlank { "Gagal terhubung ke server, coba lagi." }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = if (mode == "butuh_bantuan") DangerRed else SafeGreen)
+                ) { Text(if (busy) "Mengirim..." else "Kirim Laporan", fontWeight = FontWeight.Bold) }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Tutup") }
