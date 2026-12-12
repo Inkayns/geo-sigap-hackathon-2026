@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/assets/logo-geosigap.png" alt="GEO-SIGAP Logo" width="88" />
+<img src="web/public/assets/logo-mark.svg" alt="GEO-SIGAP Logo" width="88" />
 
 # GEO-SIGAP
 
@@ -15,7 +15,7 @@
 
 <br />
 
-<img src="docs/preview-home.jpg" alt="Tampilan Utama Platform GEO-SIGAP AI" width="100%" style="border-radius:12px;" />
+<img src="docs/preview-home.jpg" alt="Tampilan Utama Platform GEO-SIGAP" width="100%" style="border-radius:12px;" />
 
 </div>
 
@@ -119,7 +119,7 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan serve --host=0.0.0.0 --port=8000
 ```
-*Atau via XAMPP*: salin isi `web/` ke `C:\xampp\htdocs\geonova`, jalankan `composer install`, impor `database/schema.sql` ke MySQL `geo_sigap`, lalu buka `http://localhost/geonova/`.
+*Atau via XAMPP*: salin isi `web/` ke `C:\xampp\htdocs\geo-sigap`, jalankan `composer install`, impor `database/schema.sql` ke MySQL `geo_sigap`, lalu buka `http://localhost/geo-sigap/`.
 
 ### 2. Mengisi Kredensial Aman (Zero-Secret Source)
 1. Buka tombol **Admin Vault** di pojok kanan atas → pilih tab **Keamanan Secret Key & Server Vault**.
