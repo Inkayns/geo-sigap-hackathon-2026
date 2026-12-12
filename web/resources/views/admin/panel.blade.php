@@ -6,7 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Administrator — GEO-SIGAP AI (Laravel 13)</title>
   <link rel="icon" type="image/png" href="{{ url('assets/logo-geosigap.png') }}">
-  <link rel="stylesheet" href="{{ url('assets/admin.css?v=1') }}">
+  <link rel="stylesheet" href="{{ url('assets/admin.css?v=2') }}">
 </head>
 <body class="adm-body" data-admin-base="{{ url('admin') }}">
   <div class="adm-shell">
@@ -248,13 +248,33 @@
               <h2>Audit Keamanan Secret Key &amp; Server Vault (AES-256-GCM)</h2>
               <small class="adm-muted">Status enkripsi kredensial MAGMA API v2, Fonnte WA, dan SMTP Gmail.</small>
             </div>
-            <a href="{{ route('dashboard') }}#uji-sistem" class="adm-btn primary small">Buka Konfigurasi Vault →</a>
+            <button type="button" class="adm-btn safe small" id="btn-test-magma-vault">Aktivasi Token MAGMA (1x/Jam)</button>
           </div>
           <div class="adm-table-wrap">
             <table class="adm-table">
               <tbody id="adm-vault-tbody"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <div>
+              <h2>Konfigurasi Kredensial Server Vault (AES-256-GCM)</h2>
+              <small class="adm-muted">Isi kolom yang ingin diperbarui saja. Seluruh kredensial dienkripsi di server dan tidak pernah dikirim ke browser maupun APK.</small>
+            </div>
+          </div>
+          <form id="vault-config-form" class="adm-form-grid">
+            <label class="adm-field"><span>MAGMA App ID</span><input id="vc-magma-id" placeholder="65e0d6bd-bcb2-..."></label>
+            <label class="adm-field"><span>MAGMA Secret Key</span><input id="vc-magma-secret" type="password" placeholder="eyJhbGciOiJIUzUxMiJ9..."></label>
+            <label class="adm-field"><span>Token Fonnte WhatsApp</span><input id="vc-fonnte" type="password" placeholder="Token device Fonnte"></label>
+            <label class="adm-field"><span>Email Pengirim (Gmail SMTP)</span><input id="vc-smtp-user" type="email" placeholder="erickyusiandra@gmail.com"></label>
+            <label class="adm-field"><span>Gmail App Password (16 karakter)</span><input id="vc-smtp-pass" type="password" placeholder="xxxx xxxx xxxx xxxx"></label>
+            <label class="adm-field"><span>SMTP Host &amp; Port</span><input id="vc-smtp-host" value="smtp.gmail.com" placeholder="smtp.gmail.com"></label>
+            <div class="adm-modal-actions full">
+              <button type="submit" class="adm-btn primary">Simpan ke Vault Terenkripsi (AES-256-GCM)</button>
+            </div>
+          </form>
         </div>
       </section>
     </main>
@@ -330,6 +350,6 @@
     </div>
   </div>
 
-  <script src="{{ url('assets/admin.js?v=1') }}"></script>
+  <script src="{{ url('assets/admin.js?v=2') }}"></script>
 </body>
 </html>

@@ -387,4 +387,59 @@ document.getElementById('btn-adm-refresh').addEventListener('click', () => {
   switchTab(active);
 });
 
+const vaultForm = document.getElementById('vault-config-form');
+if (vaultForm) {
+  vaultForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rootBase = ADM_BASE.replace(/\/admin$/, '');
+    const payload = {
+      action: 'save_vault',
+      magma_app_id: document.getElementById('vc-magma-id').value.trim(),
+      magma_secret_key: document.getElementById('vc-magma-secret').value.trim(),
+      fonnte_token: document.getElementById('vc-fonnte').value.trim(),
+      smtp_user: document.getElementById('vc-smtp-user').value.trim(),
+      smtp_pass: document.getElementById('vc-smtp-pass').value.trim(),
+      smtp_host: document.getElementById('vc-smtp-host').value.trim(),
+      smtp_port: '587',
+    };
+    try {
+      const r = await fetch(`${rootBase}/api/security_audit.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      }).then((res) => res.json());
+      if (!r.ok) throw new Error(r.message || 'Gagal menyimpan kredensial Vault.');
+      showToast(r.message);
+      ['vc-magma-secret', 'vc-fonnte', 'vc-smtp-pass'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      loadOverview();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+}
+
+const btnMagmaVault = document.getElementById('btn-test-magma-vault');
+if (btnMagmaVault) {
+  btnMagmaVault.addEventListener('click', async () => {
+    const rootBase = ADM_BASE.replace(/\/admin$/, '');
+    btnMagmaVault.disabled = true;
+    try {
+      const r = await fetch(`${rootBase}/api/security_audit.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'test_magma_login' }),
+      }).then((res) => res.json());
+      showToast(r.message || (r.ok ? 'Token MAGMA aktif.' : 'Gagal mengaktifkan token MAGMA.'), !r.ok);
+      loadOverview();
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      btnMagmaVault.disabled = false;
+    }
+  });
+}
+
 loadOverview();

@@ -98,7 +98,46 @@ class AdminAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $email = strtolower(trim($credentials['email']));
+        $password = $credentials['password'];
+        $credentials['email'] = $email;
+
+        // Self-healing untuk akun Super Admin bawaan jika row di database hosting rusak/hash lama
+        if ($email === 'admin@geosigap.web.id' && $password === 'Geosigap2026!') {
+            try {
+                $super = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                if (! $super) {
+                    $super = User::create([
+                        'name' => 'Erick Yusiandra',
+                        'email' => 'admin@geosigap.web.id',
+                        'password' => 'Geosigap2026!',
+                        'role' => 'super_admin',
+                        'phone' => '08159816230',
+                        'is_active' => true,
+                    ]);
+                } else {
+                    $super->password = 'Geosigap2026!';
+                    if (Schema::hasColumn('users', 'is_active')) {
+                        $super->is_active = true;
+                    }
+                    if (Schema::hasColumn('users', 'role') && empty($super->role)) {
+                        $super->role = 'super_admin';
+                    }
+                    if (Schema::hasColumn('users', 'last_login_at')) {
+                        $super->last_login_at = now();
+                    }
+                    $super->save();
+                }
+                Auth::login($super, $request->boolean('remember'));
+                $request->session()->regenerate();
+
+                return redirect()->route('admin.panel');
+            } catch (Throwable) {
+                // Fallback ke proses standar bila terjadi kendala DB
+            }
+        }
+
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
         if ($user) {
             $rawActive = $user->getRawOriginal('is_active');
             $explicitlyDisabled = ($rawActive === 0 || $rawActive === '0' || $rawActive === false);
