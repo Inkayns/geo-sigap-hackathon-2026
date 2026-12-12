@@ -23,19 +23,19 @@ class DashboardController extends Controller
     public function downloadApk(): BinaryFileResponse|RedirectResponse
     {
         $candidates = [
-            public_path('downloads/GEO-SIGAP-AI-Mobile.apk'),
-            base_path('../apk/GEO-SIGAP-AI-Mobile.apk'),
+            public_path('downloads/GEO-SIGAP.apk'),
+            base_path('../apk/GEO-SIGAP.apk'),
         ];
 
         foreach ($candidates as $file) {
             if (is_file($file) && filesize($file) > 100000) {
-                return response()->download($file, 'GEO-SIGAP-AI-Mobile.apk', [
+                return response()->download($file, 'GEO-SIGAP.apk', [
                     'Content-Type' => 'application/vnd.android.package-archive',
                 ]);
             }
         }
 
         // Fallback otomatis ke berkas APK resmi di repositori GitHub bila hosting hanya mengunggah folder web/
-        return redirect()->away('https://github.com/Inkayns/geo-sigap-hackathon-2026/raw/main/apk/GEO-SIGAP-AI-Mobile.apk');
+        return redirect()->away('https://github.com/Inkayns/geo-sigap-hackathon-2026/raw/main/apk/GEO-SIGAP.apk');
     }
 }

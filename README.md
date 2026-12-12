@@ -98,7 +98,7 @@ geo-sigap-hackathon-2026/
 │   ├── routes/                     # web.php & api.php (32 rute REST + alias APK)
 │   └── public/                     # Aset publik, peta satelit, ikon, & unduhan APK
 ├── apk/
-│   ├── GEO-SIGAP-AI-Mobile.apk     # Installer Android siap pasang (0 secret tertanam)
+│   ├── GEO-SIGAP.apk               # Installer Android siap pasang (0 secret tertanam)
 │   └── source/                     # Source code lengkap Android Studio (Kotlin + Compose)
 ├── database/schema.sql             # Skema 6 tabel MySQL bersih (geo_sigap)
 ├── packages/                       # Paket ZIP siap unduh (Web Laravel & Android APK)
@@ -127,7 +127,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 3. Seluruh kredensial dienkripsi `AES-256-GCM` di server dan tidak pernah terekspos ke klien maupun Git.
 
 ### 3. Menjalankan Aplikasi Android Pendamping
-1. Pasang [`apk/GEO-SIGAP-AI-Mobile.apk`](apk/GEO-SIGAP-AI-Mobile.apk) pada perangkat Android (Android 8.0+).
+1. Pasang [`apk/GEO-SIGAP.apk`](apk/GEO-SIGAP.apk) pada perangkat Android (Android 8.0+).
 2. Pastikan perangkat dan server Laravel berada pada jaringan yang sama (atau arahkan ke domain live `https://geosigap.web.id`) di menu **Admin Vault → Server & Vault**.
 
 ---

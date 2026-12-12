@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/download-apk', [DashboardController::class, 'downloadApk'])->name('apk.download');
+Route::get('/downloads/GEO-SIGAP.apk', [DashboardController::class, 'downloadApk']);
 Route::get('/downloads/GEO-SIGAP-AI-Mobile.apk', [DashboardController::class, 'downloadApk']);
 
 // Autentikasi & Portal Administrator Penuh
