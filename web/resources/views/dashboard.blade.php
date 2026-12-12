@@ -182,7 +182,7 @@
 
           <article class="lp-team-card">
             <div class="lp-avatar-ring">
-              <img src="assets/team-3.jpg?v=3" onerror="this.onerror=null;this.src='assets/team-avatar-3.svg'" alt="Ruki Rizal Nul Fikri">
+              <img src="assets/team-3.jpg?v=4" onerror="this.onerror=null;this.src='assets/team-avatar-3.svg'" alt="Ruki Rizal Nul Fikri">
             </div>
             <h3>Ruki Rizal Nul Fikri</h3>
             <span class="lp-team-role">Anggota Tim · UI/UX &amp; Mobile Alert Engineer</span>
