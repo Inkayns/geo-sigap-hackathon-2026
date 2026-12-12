@@ -15,7 +15,7 @@
 
 <br />
 
-<img src="web/public/assets/hero-volcano.jpg" alt="GEO-SIGAP AI Hero Banner" width="100%" style="border-radius:12px;" />
+<img src="docs/preview-home.jpg" alt="Tampilan Utama Platform GEO-SIGAP AI" width="100%" style="border-radius:12px;" />
 
 </div>
 
