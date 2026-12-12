@@ -488,7 +488,10 @@
           <span class="tag green">Admin Pemerintah · Laravel SQL Kependudukan, Log SAR &amp; AES-256-GCM Vault</span>
           <h2 style="margin:6px 0 0;font-size:18px;color:var(--navy-dark)">Panel Admin — Database Penduduk, Log SAR &amp; Server Vault</h2>
         </div>
-        <button type="button" class="btn light small" id="btn-close-vault">✕ Tutup</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <a href="{{ route('admin.panel') }}" class="btn small" style="text-decoration:none">Portal Admin Penuh →</a>
+          <button type="button" class="btn light small" id="btn-close-vault">✕ Tutup</button>
+        </div>
       </div>
 
       <div class="ts-preview-tabs" id="admin-modal-tabs" style="margin-top:2px;flex-shrink:0">
