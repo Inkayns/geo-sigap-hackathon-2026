@@ -1178,6 +1178,91 @@ document.getElementById('sar-buried-sim-btn')?.addEventListener('click', async (
 });
 document.getElementById('btn-refresh-sar-all')?.addEventListener('click', () => { loadConfirmations(); loadSarBeacons(); });
 
+// Pusat Notifikasi & Form Konfirmasi Keselamatan (Navbar pojok kanan atas)
+const notifModal = document.getElementById('notif-confirm-modal');
+const nfStatusInput = document.getElementById('nf-status');
+const nfHelpExtra = document.getElementById('nf-help-extra');
+const nfModeSafe = document.getElementById('nf-mode-safe');
+const nfModeHelp = document.getElementById('nf-mode-help');
+const nfSubmitBtn = document.getElementById('nf-submit-btn');
+const nfFeedback = document.getElementById('nf-feedback');
+
+function setNotifFormMode(mode) {
+  if (!nfStatusInput) return;
+  nfStatusInput.value = mode;
+  const isHelp = mode === 'butuh_bantuan';
+  nfHelpExtra?.classList.toggle('is-hidden', !isHelp);
+  if (nfModeSafe) nfModeSafe.style.opacity = isHelp ? '0.65' : '1';
+  if (nfModeHelp) nfModeHelp.style.opacity = isHelp ? '1' : '0.65';
+  if (nfSubmitBtn) {
+    nfSubmitBtn.textContent = isHelp
+      ? 'Kirim Permintaan Bantuan / Laporan Korban ke SQL'
+      : 'Kirim Konfirmasi Selamat ke SQL';
+    nfSubmitBtn.className = isHelp ? 'btn danger' : 'btn safe';
+    nfSubmitBtn.style.width = '100%';
+  }
+}
+
+document.getElementById('btn-open-notif-form')?.addEventListener('click', () => {
+  if (nfFeedback) nfFeedback.textContent = '';
+  const locEl = document.getElementById('nf-location');
+  if (locEl && !locEl.value.trim()) locEl.value = state.userRegion || '';
+  setNotifFormMode('selamat');
+  notifModal?.classList.remove('is-hidden');
+});
+document.getElementById('btn-close-notif-form')?.addEventListener('click', () => notifModal?.classList.add('is-hidden'));
+notifModal?.addEventListener('click', (e) => {
+  if (e.target === notifModal) notifModal.classList.add('is-hidden');
+});
+nfModeSafe?.addEventListener('click', () => setNotifFormMode('selamat'));
+nfModeHelp?.addEventListener('click', () => setNotifFormMode('butuh_bantuan'));
+
+document.getElementById('notif-confirm-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusVal = nfStatusInput?.value || 'selamat';
+  const injured = statusVal === 'butuh_bantuan' ? Number(document.getElementById('nf-injured')?.value || 0) : 0;
+  const casualty = statusVal === 'butuh_bantuan' ? Number(document.getElementById('nf-casualty')?.value || 0) : 0;
+  const finalStatus = casualty > 0 ? 'korban_jiwa' : statusVal;
+  if (nfSubmitBtn) nfSubmitBtn.disabled = true;
+  if (nfFeedback) {
+    nfFeedback.style.color = '#1d63dc';
+    nfFeedback.textContent = 'Menyimpan laporan ke basis data SQL...';
+  }
+  try {
+    const res = await fetch('api/confirm_status.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        reporter_name: document.getElementById('nf-name')?.value.trim() || 'Warga',
+        phone: document.getElementById('nf-phone')?.value.trim() || '',
+        condition_status: finalStatus,
+        injured_count: injured,
+        casualty_count: casualty,
+        lat: state.userLat,
+        lng: state.userLng,
+        location_label: document.getElementById('nf-location')?.value.trim() || state.userRegion,
+        notes: document.getElementById('nf-notes')?.value.trim() || '',
+        event_level: 3,
+        event_title: 'Konfirmasi Keselamatan Warga',
+      }),
+    }).then((r) => r.json());
+    if (!res.ok) throw new Error(res.message || 'Gagal menyimpan laporan.');
+    if (nfFeedback) {
+      nfFeedback.style.color = '#166534';
+      nfFeedback.textContent = '✓ Laporan berhasil dicatat di SQL dan diteruskan ke Tim SAR & Admin.';
+    }
+    document.getElementById('notif-confirm-form')?.reset();
+    loadConfirmations();
+  } catch (err) {
+    if (nfFeedback) {
+      nfFeedback.style.color = '#dc2626';
+      nfFeedback.textContent = err.message || 'Gagal mengirim laporan.';
+    }
+  } finally {
+    if (nfSubmitBtn) nfSubmitBtn.disabled = false;
+  }
+});
+
 // Init
 (async () => {
   setTimeout(() => mainMap.invalidateSize(), 200);

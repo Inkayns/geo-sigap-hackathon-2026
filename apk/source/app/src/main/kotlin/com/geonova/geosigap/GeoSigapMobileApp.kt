@@ -330,12 +330,20 @@ fun GeoSigapMobileApp() {
         selectedTab = 0
     }
 
+    var showNotifConfirmDialog by remember { mutableStateOf(false) }
+
     fun trigger4ZoneBroadcast(level: Int) {
         val vol = selectedTestVolcano
         prefs.edit()
             .putString("tester_wa", testExtraWa.trim())
             .putString("tester_email", testExtraEmail.trim())
             .apply()
+
+        // Pastikan alarm/hasil sebelumnya langsung dibersihkan sebelum memicu level baru
+        testResult = null
+        if (level == 1) {
+            EmergencyAlarmService.stopAlarm(context)
+        }
 
         scope.launch {
             testBusy = true
@@ -370,14 +378,22 @@ fun GeoSigapMobileApp() {
                     else -> ""
                 }
                 val deliverNote = listOf(waSummary, emSummary).filter { it.isNotBlank() }.joinToString(" · ")
-                testStatusText = "✓ ${vol.name} Level $level selesai ($deliverNote)."
+                testStatusText = if (level == 1) {
+                    "✓ Level I (Normal) — ${vol.name} selesai ($deliverNote). Kondisi stabil, tanpa alarm."
+                } else {
+                    "✓ ${vol.name} Level $level selesai ($deliverNote)."
+                }
             } else {
-                testStatusText = "Server BFF ($serverUrl) tidak terjangkau — pastikan koneksi internet aktif. Alarm lokal tetap dijalankan."
+                testStatusText = if (level == 1) {
+                    "Level I (Normal) — ${vol.name}: kondisi stabil tanpa alarm (server $serverUrl tidak terjangkau)."
+                } else {
+                    "Server BFF ($serverUrl) tidak terjangkau — pastikan koneksi internet aktif. Alarm lokal tetap dijalankan."
+                }
             }
 
             if (level >= 2) {
                 val hz = HazardEvent(
-                    id = "test_lv_${level}_${vol.code}",
+                    id = "test_lv_${level}_${vol.code}_${System.currentTimeMillis()}",
                     type = "volcano",
                     name = vol.name,
                     region = vol.region.ifBlank { locationLabel },
@@ -387,7 +403,7 @@ fun GeoSigapMobileApp() {
                     krbRadiusKm = if (level == 4) 10.0 else 5.0,
                     recommendation = HazardCalculator.pvmbgLevelSpec(level).solutionSummary,
                     timeText = "Uji Sistem",
-                    source = "GEO-SIGAP AI",
+                    source = "GEO-SIGAP",
                     pvmbgLevel = level
                 )
                 val computed = HazardCalculator.computeEmergencyPlan(userLat, userLng, hz, "dalam_gedung")
@@ -396,6 +412,16 @@ fun GeoSigapMobileApp() {
                 EmergencyAlarmService.stopAlarm(context)
             }
         }
+    }
+
+    if (showNotifConfirmDialog) {
+        SafetyConfirmDialog(
+            serverUrl = serverUrl,
+            userLat = userLat,
+            userLng = userLng,
+            locationLabel = locationLabel,
+            onDismiss = { showNotifConfirmDialog = false }
+        )
     }
 
     Scaffold(
@@ -426,24 +452,37 @@ fun GeoSigapMobileApp() {
                                 Text("PVMBG · Badan Geologi ESDM", color = MutedText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        if (isRinging) {
-                            Button(
-                                onClick = { EmergencyAlarmService.stopAlarm(context) },
-                                colors = ButtonDefaults.buttonColors(containerColor = DangerRed),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(99.dp),
-                                modifier = Modifier.height(32.dp)
-                            ) { Text("Matikan Alarm", fontSize = 10.5.sp, fontWeight = FontWeight.Bold) }
-                        } else if (isRefreshingLive) {
-                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp), color = RoyalBlue)
-                        } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             OutlinedButton(
-                                onClick = { syncAllFromServer() },
-                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
+                                onClick = { showNotifConfirmDialog = true },
+                                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(99.dp),
-                                border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                border = BorderStroke(1.dp, RoyalBlue.copy(alpha = 0.35f)),
                                 modifier = Modifier.height(32.dp)
-                            ) { Text("↻ Live", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NavyDark) }
+                            ) { Text("Notifikasi", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = RoyalBlue) }
+
+                            if (isRinging) {
+                                Button(
+                                    onClick = { EmergencyAlarmService.stopAlarm(context) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    shape = RoundedCornerShape(99.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) { Text("Matikan", fontSize = 10.5.sp, fontWeight = FontWeight.Bold) }
+                            } else if (isRefreshingLive) {
+                                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp), color = RoyalBlue)
+                            } else {
+                                OutlinedButton(
+                                    onClick = { syncAllFromServer() },
+                                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
+                                    shape = RoundedCornerShape(99.dp),
+                                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                    modifier = Modifier.height(32.dp)
+                                ) { Text("↻ Live", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = NavyDark) }
+                            }
                         }
                     }
                     HorizontalDivider(color = BorderSoft, thickness = 1.dp)
@@ -2024,6 +2063,161 @@ private fun AddCitizenSqlDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
+}
+
+@Composable
+private fun SafetyConfirmDialog(
+    serverUrl: String,
+    userLat: Double,
+    userLng: Double,
+    locationLabel: String,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var mode by remember { mutableStateOf("selamat") }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var loc by remember { mutableStateOf(locationLabel) }
+    var injured by remember { mutableStateOf("0") }
+    var casualty by remember { mutableStateOf("0") }
+    var notes by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = {
+            Column {
+                Text("Notifikasi & Konfirmasi Keselamatan", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = NavyDark)
+                Text("Laporkan kondisi Anda atau warga sekitar ke SQL Tim SAR.", fontSize = 11.sp, color = MutedText)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { mode = "selamat"; feedback = "" },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mode == "selamat") SafeGreen else Color(0xFFE2E8F0),
+                            contentColor = if (mode == "selamat") Color.White else NavyDark
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) { Text("✓ Saya Selamat", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+
+                    Button(
+                        onClick = { mode = "butuh_bantuan"; feedback = "" },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mode == "butuh_bantuan") DangerRed else Color(0xFFE2E8F0),
+                            contentColor = if (mode == "butuh_bantuan") Color.White else NavyDark
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) { Text("⚠ Butuh Bantuan", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama Lengkap *", fontSize = 11.5.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("No. WA / Telepon", fontSize = 11.5.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = loc,
+                    onValueChange = { loc = it },
+                    label = { Text("Lokasi / Posko Saat Ini", fontSize = 11.5.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (mode == "butuh_bantuan") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = injured,
+                            onValueChange = { injured = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Luka/Terjebak", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = casualty,
+                            onValueChange = { casualty = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Korban Jiwa", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Keterangan Tambahan", fontSize = 11.5.sp) },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (feedback.isNotBlank()) {
+                    Text(
+                        feedback,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (feedback.startsWith("✓")) Color(0xFF166534) else DangerRed
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy,
+                onClick = {
+                    if (name.trim().isEmpty()) {
+                        feedback = "Nama lengkap wajib diisi."
+                        return@Button
+                    }
+                    busy = true
+                    feedback = ""
+                    scope.launch {
+                        val inj = if (mode == "butuh_bantuan") injured.toIntOrNull() ?: 0 else 0
+                        val cas = if (mode == "butuh_bantuan") casualty.toIntOrNull() ?: 0 else 0
+                        val finalStatus = if (cas > 0) "korban_jiwa" else mode
+                        val (ok, msg) = HazardCalculator.submitVictimConfirmation(
+                            serverUrl = serverUrl,
+                            reporterName = name.trim(),
+                            phone = phone.trim(),
+                            conditionStatus = finalStatus,
+                            injuredCount = inj,
+                            casualtyCount = cas,
+                            lat = userLat,
+                            lng = userLng,
+                            locationLabel = loc.trim().ifBlank { locationLabel },
+                            notes = notes.trim(),
+                            eventLevel = 3,
+                            eventTitle = "Konfirmasi Keselamatan Mobile",
+                            beaconUid = ""
+                        )
+                        busy = false
+                        feedback = if (ok) "✓ Laporan berhasil dikirim ke SQL Tim SAR." else msg.ifBlank { "Gagal terhubung ke server, coba lagi." }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = if (mode == "butuh_bantuan") DangerRed else SafeGreen)
+            ) { Text(if (busy) "Mengirim..." else "Kirim Laporan", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Tutup") }
         }
     )
 }

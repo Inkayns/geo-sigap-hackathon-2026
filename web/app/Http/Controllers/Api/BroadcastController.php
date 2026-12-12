@@ -272,6 +272,8 @@ class BroadcastController extends Controller
         $signalId = null;
         if ($level >= 2) {
             $signalId = $this->signals->emit($level, $volcanoName, $volcanoLat, $volcanoLng, $eventTitle, 120);
+        } else {
+            $this->signals->clear();
         }
 
         return response()->json([

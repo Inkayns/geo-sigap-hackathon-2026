@@ -301,35 +301,10 @@ private fun LevelAdaptiveAlertScreen(
             Spacer(modifier = Modifier.height(6.dp))
         }
 
-        // Tombol Tunggal di Bagian Paling Bawah: Saya Selamat
+        // Tombol Tunggal di Bagian Paling Bawah: Saya Mengerti, Matikan
         Spacer(modifier = Modifier.height(10.dp))
         Button(
-            enabled = !isSubmittingSafe,
-            onClick = {
-                if (level == 2) {
-                    onSafeAndStop()
-                } else {
-                    isSubmittingSafe = true
-                    scope.launch {
-                        HazardCalculator.submitVictimConfirmation(
-                            serverUrl = serverUrl,
-                            reporterName = "Pengguna Mobile GEO-SIGAP",
-                            phone = "",
-                            conditionStatus = "selamat",
-                            injuredCount = 0,
-                            casualtyCount = 0,
-                            lat = payload.userLat,
-                            lng = payload.userLng,
-                            locationLabel = String.format(Locale.US, "GPS %.5f, %.5f", payload.userLat, payload.userLng),
-                            notes = "Konfirmasi SELAMAT dari layar peringatan ${spec.label}.",
-                            eventLevel = level,
-                            eventTitle = payload.place,
-                            beaconUid = cycle.beaconUid
-                        )
-                        onSafeAndStop()
-                    }
-                }
-            },
+            onClick = { onSafeAndStop() },
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (level == 2) Color(0xFFB45309) else Color(0xFF15803D),
                 contentColor = Color.White
@@ -340,7 +315,7 @@ private fun LevelAdaptiveAlertScreen(
                 .height(52.dp)
         ) {
             Text(
-                text = if (level == 2) "✓ Saya Mengerti — Tutup Peringatan" else "✓ Saya Selamat — Matikan Alarm",
+                text = "✓ Saya Mengerti, Matikan",
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 14.5.sp
             )

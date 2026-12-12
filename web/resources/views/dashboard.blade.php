@@ -41,10 +41,11 @@
       </nav>
 
       <div class="lp-actions">
-        <label class="sound-pill" title="Aktifkan/Matikan Suara Alarm Uji">
-          <input type="checkbox" id="sound-enabled" checked>
-          <span>Suara</span>
-        </label>
+        <input type="checkbox" id="sound-enabled" checked hidden>
+        <button type="button" class="sound-pill" id="btn-open-notif-form" title="Pusat Notifikasi &amp; Form Konfirmasi Keselamatan" style="cursor:pointer;font-family:inherit;background:#fff;border:1px solid #cbd5e1;color:#0f2d5c">
+          <svg class="nav-svg" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifikasi</span>
+        </button>
         <a href="{{ route('admin.panel') }}" class="lp-login-btn" style="text-decoration:none" title="Masuk ke Portal Administrator">
           <svg class="nav-svg" viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span>Admin Vault</span>
@@ -654,18 +655,66 @@
     </div>
   </div>
 
+  <div id="notif-confirm-modal" class="vault-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
+    <div class="vault-modal-card" style="max-width:520px">
+      <div class="vault-modal-head">
+        <div>
+          <strong id="notif-modal-title">Notifikasi &amp; Form Konfirmasi Keselamatan</strong>
+          <small>Laporkan kondisi Anda atau warga sekitar langsung ke basis data Tim SAR &amp; BPBD</small>
+        </div>
+        <button type="button" class="btn light small" id="btn-close-notif-form">Tutup</button>
+      </div>
+      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn safe small" id="nf-mode-safe" style="flex:1">✓ Saya Selamat</button>
+          <button type="button" class="btn danger small" id="nf-mode-help" style="flex:1;opacity:0.75">⚠ Saya Butuh Bantuan</button>
+        </div>
+        <form id="notif-confirm-form" style="display:flex;flex-direction:column;gap:10px">
+          <input type="hidden" id="nf-status" value="selamat">
+          <div class="ts-input-group">
+            <label for="nf-name">Nama Lengkap *</label>
+            <input id="nf-name" class="ts-field" required placeholder="Contoh: Budi Santoso">
+          </div>
+          <div class="ts-input-group">
+            <label for="nf-phone">Nomor WhatsApp / Telepon</label>
+            <input id="nf-phone" class="ts-field" placeholder="0812...">
+          </div>
+          <div class="ts-input-group">
+            <label for="nf-location">Lokasi / Desa / Posko Saat Ini</label>
+            <input id="nf-location" class="ts-field" placeholder="Contoh: Desa Rajabasa, Kec. Kalianda">
+          </div>
+          <div id="nf-help-extra" class="is-hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="ts-input-group">
+              <label for="nf-injured">Jumlah Luka / Terjebak</label>
+              <input id="nf-injured" type="number" min="0" value="0" class="ts-field">
+            </div>
+            <div class="ts-input-group">
+              <label for="nf-casualty">Jumlah Korban Jiwa</label>
+              <input id="nf-casualty" type="number" min="0" value="0" class="ts-field">
+            </div>
+          </div>
+          <div class="ts-input-group">
+            <label for="nf-notes">Keterangan Tambahan</label>
+            <textarea id="nf-notes" class="ts-field" rows="2" placeholder="Kondisi saat ini atau kebutuhan evakuasi..."></textarea>
+          </div>
+          <div id="nf-feedback" style="font-size:12px;font-weight:700;min-height:18px"></div>
+          <button type="submit" class="btn" id="nf-submit-btn" style="width:100%">Kirim Konfirmasi Selamat ke SQL</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="strobe-overlay" class="strobe-overlay is-hidden" role="dialog" aria-modal="true">
     <div class="strobe-card">
       <div class="strobe-top">
         <span class="strobe-level-badge" id="strobe-level-badge">LEVEL IV (AWAS)</span>
-        <button type="button" class="btn light small" id="strobe-close-btn">Tutup</button>
       </div>
       <h2 id="strobe-headline">Peringatan Status PVMBG</h2>
       <p id="strobe-official-desc"></p>
       <div class="strobe-meta-line" id="strobe-meta-line"></div>
       <ul id="strobe-solutions" class="strobe-solutions"></ul>
       <div class="strobe-actions" id="strobe-actions">
-        <button type="button" class="btn safe" id="strobe-safe-btn">✓ Saya Selamat &amp; Matikan Alarm</button>
+        <button type="button" class="btn safe" id="strobe-safe-btn" style="width:100%">✓ Saya Mengerti, Matikan</button>
       </div>
     </div>
   </div>
