@@ -137,7 +137,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 | Nama | Peran | Fokus Kontribusi |
 |---|---|---|
 | **Erick Yusiandra** | Ketua Tim · System Architect & Laravel Backend | Arsitektur Laravel 13 BFF, AES-256-GCM Server Vault, Integrasi MAGMA API v2, Broadcast SQL |
-| **Anggota Tim 2** | Geospatial & Evacuation Engineer | Pemetaan Satelit Nasional, Segmentasi 4 Zona Jarak, Titik Kumpul Kecamatan |
+| **Indra Prasetyo** | Anggota Tim · Geospatial & Evacuation Engineer | Pemetaan Satelit Nasional, Segmentasi 4 Zona Jarak, Titik Kumpul Kecamatan |
 | **Ruki Rizal Nul Fikri** | UI/UX & Mobile Alert Engineer | Antarmuka Responsif Multi-Device, Android Companion App, Alarm 4 Level & Beacon SAR 3-Fase |
 
 ---

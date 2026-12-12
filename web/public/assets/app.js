@@ -137,7 +137,8 @@ function openVaultModal(defaultTab = 'db') {
 function closeVaultModal() {
   document.getElementById('vault-modal-backdrop').classList.add('is-hidden');
 }
-document.getElementById('btn-open-vault').onclick = () => openVaultModal('db');
+const _bov = document.getElementById('btn-open-vault');
+if (_bov) _bov.onclick = () => openVaultModal('db');
 document.getElementById('btn-open-admin-db')?.addEventListener('click', () => openVaultModal('db'));
 document.getElementById('btn-close-vault').onclick = closeVaultModal;
 document.getElementById('vault-modal-backdrop').onclick = (e) => {

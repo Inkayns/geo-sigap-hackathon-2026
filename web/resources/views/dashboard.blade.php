@@ -45,10 +45,10 @@
           <input type="checkbox" id="sound-enabled" checked>
           <span>Suara</span>
         </label>
-        <button type="button" class="lp-login-btn" id="btn-open-vault" title="Panel Admin — Database Penduduk & Server Vault">
+        <a href="{{ route('admin.panel') }}" class="lp-login-btn" style="text-decoration:none" title="Masuk ke Portal Administrator">
           <svg class="nav-svg" viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           <span>Admin Vault</span>
-        </button>
+        </a>
       </div>
     </div>
   </header>
@@ -173,16 +173,16 @@
 
           <article class="lp-team-card">
             <div class="lp-avatar-ring">
-              <img src="assets/team-2.jpg" onerror="this.onerror=null;this.src='assets/team-avatar-2.svg'" alt="Anggota Tim 2">
+              <img src="assets/team-2.jpg?v=3" onerror="this.onerror=null;this.src='assets/team-avatar-2.svg'" alt="Indra Prasetyo">
             </div>
-            <h3>Anggota Tim 2</h3>
-            <span class="lp-team-role">Geospatial &amp; Evacuation Engineer</span>
+            <h3>Indra Prasetyo</h3>
+            <span class="lp-team-role">Anggota Tim · Geospatial &amp; Evacuation Engineer</span>
             <p>Mengembangkan pemetaan satelit nasional, kalkulasi segmentasi 4 zona jarak, dan rute titik kumpul kecamatan.</p>
           </article>
 
           <article class="lp-team-card">
             <div class="lp-avatar-ring">
-              <img src="assets/team-3.jpg?v=2" onerror="this.onerror=null;this.src='assets/team-avatar-3.svg'" alt="Ruki Rizal Nul Fikri">
+              <img src="assets/team-3.jpg?v=3" onerror="this.onerror=null;this.src='assets/team-avatar-3.svg'" alt="Ruki Rizal Nul Fikri">
             </div>
             <h3>Ruki Rizal Nul Fikri</h3>
             <span class="lp-team-role">Anggota Tim · UI/UX &amp; Mobile Alert Engineer</span>

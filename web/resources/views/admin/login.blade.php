@@ -42,8 +42,8 @@
     </form>
 
     <div class="adm-login-hint">
-      <b>Akun Default Penguji:</b><br>
-      Email: <code>admin@geosigap.web.id</code> · Sandi: <code>Geosigap2026!</code>
+      <b>Akun Login Administrator:</b><br>
+      Super Admin: <code>admin@geosigap.web.id</code> / <code>Geosigap2026!</code>
     </div>
 
     <div style="text-align:center;margin-top:14px">
