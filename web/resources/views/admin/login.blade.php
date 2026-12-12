@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login Administrator — GEO-SIGAP AI</title>
-  <link rel="icon" type="image/png" href="{{ url('assets/logo-geonova.png') }}">
+  <link rel="icon" type="image/png" href="{{ url('assets/logo-geosigap.png') }}">
   <link rel="stylesheet" href="{{ url('assets/admin.css?v=1') }}">
 </head>
 <body class="adm-login-body">
   <main class="adm-login-card">
     <div class="adm-login-brand">
-      <img src="{{ url('assets/logo-geonova.png') }}" alt="GEO-SIGAP AI">
+      <img src="{{ url('assets/logo-geosigap.png') }}" alt="GEO-SIGAP AI">
       <div>
         <strong>GEO-SIGAP AI</strong>
         <small>Portal Administrator &amp; Pelaporan Kebencanaan</small>

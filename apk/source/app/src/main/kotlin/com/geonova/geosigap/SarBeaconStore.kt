@@ -153,7 +153,7 @@ object SarBeaconStore {
                     readTimeout = 4500
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                    setRequestProperty("User-Agent", "GEONOVA-GEOSIGAP-Mobile/4.0")
+                    setRequestProperty("User-Agent", "GEO-SIGAP-GEOSIGAP-Mobile/4.0")
                 }
                 val body = JSONObject().apply {
                     put("action", action)

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>@yield('title', 'GEO-SIGAP AI — Geological Intelligence Platform (MAGMA PVMBG)')</title>
-  <link rel="icon" type="image/png" href="assets/logo-geonova.png">
+  <link rel="icon" type="image/png" href="assets/logo-geosigap.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="assets/style.css?v=35">
 </head>

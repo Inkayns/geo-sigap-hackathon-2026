@@ -488,7 +488,7 @@ object HazardCalculator {
                 requestMethod = "GET"
                 connectTimeout = timeoutMs
                 readTimeout = timeoutMs
-                setRequestProperty("User-Agent", "GEONOVA-GEOSIGAP-Mobile/2.0")
+                setRequestProperty("User-Agent", "GEO-SIGAP-GEOSIGAP-Mobile/2.0")
             }
             if (conn.responseCode in 200..299) {
                 BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
@@ -1012,7 +1012,7 @@ object HazardCalculator {
                 readTimeout = timeoutMs
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                setRequestProperty("User-Agent", "GEONOVA-GEOSIGAP-Mobile/5.0")
+                setRequestProperty("User-Agent", "GEO-SIGAP-GEOSIGAP-Mobile/5.0")
             }
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream

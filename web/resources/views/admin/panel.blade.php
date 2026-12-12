@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Administrator — GEO-SIGAP AI (Laravel 13)</title>
-  <link rel="icon" type="image/png" href="{{ url('assets/logo-geonova.png') }}">
+  <link rel="icon" type="image/png" href="{{ url('assets/logo-geosigap.png') }}">
   <link rel="stylesheet" href="{{ url('assets/admin.css?v=1') }}">
 </head>
 <body class="adm-body" data-admin-base="{{ url('admin') }}">
   <div class="adm-shell">
     <aside class="adm-sidebar">
       <div class="adm-side-brand">
-        <img src="{{ url('assets/logo-geonova.png') }}" alt="GEO-SIGAP AI">
+        <img src="{{ url('assets/logo-geosigap.png') }}" alt="GEO-SIGAP AI">
         <div>
           <strong>GEO-SIGAP AI</strong>
           <small>Admin Control Center</small>

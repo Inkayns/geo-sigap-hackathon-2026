@@ -156,7 +156,7 @@
     <section id="team" class="lp-section lp-section-alt">
       <div class="lp-container">
         <div class="lp-sec-head center">
-          <span class="lp-sec-badge">TIM GEONOVA · MAGMA API HACKATHON 2026</span>
+          <span class="lp-sec-badge">TIM GEO-SIGAP · MAGMA API HACKATHON 2026</span>
           <h2>Tim Pengembang</h2>
           <p>Kolaborasi pengembangan sistem peringatan dini geologi berbasis Laravel, MAGMA Open API v2, dan database kependudukan.</p>
         </div>
@@ -472,7 +472,7 @@
   <footer class="lp-footer">
     <div class="lp-container lp-footer-inner">
       <div>
-        <strong>GEO-SIGAP AI · Tim GEONOVA (Laravel Framework)</strong>
+        <strong>GEO-SIGAP · Tim GEO-SIGAP (Laravel Framework)</strong>
         <small>MAGMA API Hackathon 2026 · Badan Geologi, Kementerian ESDM · {{ $nowLabel }}</small>
       </div>
       <div class="lp-footer-nums">

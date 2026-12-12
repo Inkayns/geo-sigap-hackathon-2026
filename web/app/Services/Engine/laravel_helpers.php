@@ -153,7 +153,7 @@ if (! function_exists('http_request_json')) {
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
-            CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'User-Agent: GEONOVA-GEOSIGAP-Laravel/2.0'], $headers),
+            CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'User-Agent: GEO-SIGAP-Laravel/2.0'], $headers),
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_HEADERFUNCTION => function ($ch, $headerLine) use (&$respHeaders) {
                 $len = strlen($headerLine);

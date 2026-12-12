@@ -2,7 +2,7 @@
 
 <img src="web/public/assets/logo-geonova.png" alt="GEO-SIGAP AI Logo" width="88" />
 
-# GEO-SIGAP AI — Tim GEONOVA
+# GEO-SIGAP
 
 **Geological Intelligence & Multi-Zone Early Warning Platform**  
 *MAGMA API Hackathon 2026 · Pusat Vulkanologi dan Mitigasi Bencana Geologi (PVMBG) · Badan Geologi, Kementerian ESDM RI*
@@ -132,7 +132,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 
 ---
 
-## Tim Pengembang — GEONOVA
+## Tim Pengembang — GEO-SIGAP
 
 | Nama | Peran | Fokus Kontribusi |
 |---|---|---|
@@ -143,5 +143,5 @@ php artisan serve --host=0.0.0.0 --port=8000
 ---
 
 <div align="center">
-  <sub>Dibangun oleh <strong>Tim GEONOVA</strong> untuk <strong>MAGMA API Hackathon 2026</strong> · Kepatuhan penuh terhadap NDA & kebijakan keamanan kredensial PVMBG.</sub>
+  <sub>Dibangun oleh <strong>Tim GEO-SIGAP</strong> untuk <strong>MAGMA API Hackathon 2026</strong> · Kepatuhan penuh terhadap NDA & kebijakan keamanan kredensial PVMBG.</sub>
 </div>

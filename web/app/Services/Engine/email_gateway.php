@@ -192,7 +192,7 @@ function build_level_email_html(array $prof, array $ctx): string {
         <div style="border-top:1px solid #e2e8f0;margin-top:14px;padding-top:12px;font-size:11.5px;color:#64748b;line-height:1.55">
           <b>Nomor Darurat Nasional:</b> 115 (BASARNAS) &bull; 117 (BNPB) &bull; 119 (Medis)<br>
           <b>Kebijakan Notifikasi:</b> {$cadence}<br>
-          Dikirim oleh <b>GEO-SIGAP AI &bull; Tim GEONOVA</b> — Terintegrasi MAGMA Open API v2 (PVMBG / Badan Geologi ESDM).
+          Dikirim oleh <b>GEO-SIGAP AI &bull; Tim GEO-SIGAP</b> — Terintegrasi MAGMA Open API v2 (PVMBG / Badan Geologi ESDM).
         </div>
       </td>
     </tr>

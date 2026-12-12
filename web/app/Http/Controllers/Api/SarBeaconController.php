@@ -97,7 +97,7 @@ class SarBeaconController extends Controller
             return response()->json([
                 'type' => 'FeatureCollection',
                 'generated_at' => date('c'),
-                'source' => 'GEONOVA GEO-SIGAP AI - SAR Last-Known Location Beacon',
+                'source' => 'GEO-SIGAP - SAR Last-Known Location Beacon',
                 'features' => $features,
             ]);
         }
