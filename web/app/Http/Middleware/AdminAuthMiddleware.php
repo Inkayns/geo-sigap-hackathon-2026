@@ -20,10 +20,13 @@ class AdminAuthMiddleware
         }
 
         $user = Auth::user();
-        if ($user && property_exists($user, 'is_active') && $user->is_active === false) {
-            Auth::logout();
+        if ($user) {
+            $rawActive = $user->getRawOriginal('is_active');
+            if ($rawActive === 0 || $rawActive === '0' || $rawActive === false) {
+                Auth::logout();
 
-            return redirect()->route('admin.login')->withErrors(['email' => 'Akun administrator ini sedang dinonaktifkan.']);
+                return redirect()->route('admin.login')->withErrors(['email' => 'Akun administrator ini sedang dinonaktifkan.']);
+            }
         }
 
         return $next($request);
