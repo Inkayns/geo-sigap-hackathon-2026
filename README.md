@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/assets/logo-geonova.png" alt="GEO-SIGAP AI Logo" width="88" />
+<img src="web/public/assets/logo-geosigap.png" alt="GEO-SIGAP Logo" width="88" />
 
 # GEO-SIGAP
 
