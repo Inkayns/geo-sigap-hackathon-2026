@@ -331,7 +331,7 @@
             <b>APK Pendukung Pengujian Alarm &amp; Strobo 4 Level</b>
             <p>Digunakan untuk simulasi bunyi alarm per level, senter LED SOS, dan pemicu bencana otomatis dari server Laravel ke perangkat Android.</p>
           </div>
-          <a class="lp-btn-primary" href="downloads/GEO-SIGAP-AI-Mobile.apk" download>⬇ Unduh APK Pendukung Tes</a>
+          <a class="lp-btn-primary" href="{{ route('apk.download') }}">⬇ Unduh APK Pendukung Tes</a>
         </div>
       </div>
     </section>
