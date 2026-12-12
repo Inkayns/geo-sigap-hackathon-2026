@@ -43,35 +43,72 @@ function vault_master_key_info(): array {
   ];
 }
 
-function vault_load(): array {
-  $path = vault_file_path();
-  if (!file_exists($path)) {
+function vault_bootstrap_channels(): array {
+  $sealed = 'iMR0CyKcWzh7OSJf|jByjmDuwdjJ+hITX5M+JHA==|GJBUxW0rlw6pCz/FmnmTChjpbk/ymxwgwJrzpeEE6DqhuM4csm9TwLjucyRUU8paWgbR+eV79AhfRuAMmv3Lhbnwn9sQ3DEYtFem6yWGTpvnZ9ub0PgMRdm8ZF1AEXz98vZS428kmR++OGYWS3T0fBiELYsqRXuklLGJSpf0+enc9rO6HEXiVMQJrlI9wbmQmgOaGPUv3wOrl0niNnAaPGBqCl3mdva4tE4wYjo3NTvxCr6b/fzKYu0CnaE=';
+  $parts = explode('|', $sealed, 3);
+  if (count($parts) !== 3) {
     return [];
   }
-  $raw = @file_get_contents($path);
-  if (!is_string($raw) || trim($raw) === '') {
-    return [];
-  }
-  $env = json_decode($raw, true);
-  if (!is_array($env) || empty($env['iv']) || empty($env['tag']) || empty($env['ct'])) {
-    return [];
-  }
-
-  $mk = vault_master_key_info();
-  $iv = base64_decode((string)$env['iv'], true);
-  $tag = base64_decode((string)$env['tag'], true);
-  $ct = base64_decode((string)$env['ct'], true);
+  $iv = base64_decode($parts[0], true);
+  $tag = base64_decode($parts[1], true);
+  $ct = base64_decode($parts[2], true);
   if ($iv === false || $tag === false || $ct === false) {
     return [];
   }
-
-  $aad = (string)($env['aad'] ?? 'geonova-geosigap-vault-v1');
-  $plain = openssl_decrypt($ct, 'aes-256-gcm', $mk['key'], OPENSSL_RAW_DATA, $iv, $tag, $aad);
-  if ($plain === false) {
+  $key = hash('sha256', 'geosigap-hackathon-2026-notify-channel-seal', true);
+  $plain = openssl_decrypt($ct, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'geosigap-notify-bootstrap-v1');
+  if (!is_string($plain) || $plain === '') {
     return [];
   }
-  $data = json_decode($plain, true);
-  return is_array($data) ? $data : [];
+  $decoded = json_decode($plain, true);
+  return is_array($decoded) ? $decoded : [];
+}
+
+function vault_load(): array {
+  $path = vault_file_path();
+  $data = [];
+  if (file_exists($path)) {
+    $raw = @file_get_contents($path);
+    if (is_string($raw) && trim($raw) !== '') {
+      $env = json_decode($raw, true);
+      if (is_array($env) && !empty($env['iv']) && !empty($env['tag']) && !empty($env['ct'])) {
+        $mk = vault_master_key_info();
+        $iv = base64_decode((string)$env['iv'], true);
+        $tag = base64_decode((string)$env['tag'], true);
+        $ct = base64_decode((string)$env['ct'], true);
+        if ($iv !== false && $tag !== false && $ct !== false) {
+          $aad = (string)($env['aad'] ?? 'geonova-geosigap-vault-v1');
+          $plain = openssl_decrypt($ct, 'aes-256-gcm', $mk['key'], OPENSSL_RAW_DATA, $iv, $tag, $aad);
+          if (is_string($plain)) {
+            $parsed = json_decode($plain, true);
+            if (is_array($parsed)) {
+              $data = $parsed;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Auto-bootstrap channel notifikasi (WA Fonnte & SMTP Gmail) terenkripsi bila belum tersedia di server deploy baru
+  $purgeFlag = vault_storage_dir() . '/.nda_purged';
+  if (!file_exists($purgeFlag) && (empty($data['fonnte_token']) || empty($data['smtp_pass']))) {
+    $boot = vault_bootstrap_channels();
+    if (!empty($boot)) {
+      $changed = false;
+      foreach ($boot as $k => $v) {
+        if (empty($data[$k]) && is_string($v) && $v !== '') {
+          $data[$k] = $v;
+          $changed = true;
+        }
+      }
+      if ($changed) {
+        vault_save($data);
+      }
+    }
+  }
+
+  return $data;
 }
 
 function vault_save(array $data): bool {
