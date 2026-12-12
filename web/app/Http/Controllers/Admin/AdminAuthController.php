@@ -17,7 +17,21 @@ class AdminAuthController extends Controller
     private function ensureAdminSchemaAndSeed(): void
     {
         try {
-            if (Schema::hasTable('users')) {
+            if (! Schema::hasTable('users')) {
+                Schema::create('users', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('name');
+                    $table->string('email')->unique();
+                    $table->string('role', 40)->default('operator_bpbd');
+                    $table->string('phone', 30)->nullable();
+                    $table->boolean('is_active')->default(true);
+                    $table->dateTime('last_login_at')->nullable();
+                    $table->timestamp('email_verified_at')->nullable();
+                    $table->string('password');
+                    $table->rememberToken();
+                    $table->timestamps();
+                });
+            } else {
                 Schema::table('users', function (Blueprint $table) {
                     if (! Schema::hasColumn('users', 'role')) {
                         $table->string('role', 40)->default('operator_bpbd')->after('email');

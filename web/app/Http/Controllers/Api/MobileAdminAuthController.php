@@ -16,7 +16,21 @@ class MobileAdminAuthController extends Controller
     private function ensureDefaultAdmin(): void
     {
         try {
-            if (Schema::hasTable('users')) {
+            if (! Schema::hasTable('users')) {
+                Schema::create('users', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('name');
+                    $table->string('email')->unique();
+                    $table->string('role', 40)->default('operator_bpbd');
+                    $table->string('phone', 30)->nullable();
+                    $table->boolean('is_active')->default(true);
+                    $table->dateTime('last_login_at')->nullable();
+                    $table->timestamp('email_verified_at')->nullable();
+                    $table->string('password');
+                    $table->rememberToken();
+                    $table->timestamps();
+                });
+            } else {
                 Schema::table('users', function (Blueprint $table) {
                     if (! Schema::hasColumn('users', 'role')) {
                         $table->string('role', 40)->default('operator_bpbd')->after('email');
@@ -31,17 +45,17 @@ class MobileAdminAuthController extends Controller
                         $table->dateTime('last_login_at')->nullable()->after('is_active');
                     }
                 });
+            }
 
-                if (! User::where('email', 'admin@geosigap.web.id')->exists()) {
-                    User::create([
-                        'name' => 'Erick Yusiandra',
-                        'email' => 'admin@geosigap.web.id',
-                        'password' => 'Geosigap2026!',
-                        'role' => 'super_admin',
-                        'phone' => '08159816230',
-                        'is_active' => true,
-                    ]);
-                }
+            if (Schema::hasTable('users') && ! User::where('email', 'admin@geosigap.web.id')->exists()) {
+                User::create([
+                    'name' => 'Erick Yusiandra',
+                    'email' => 'admin@geosigap.web.id',
+                    'password' => 'Geosigap2026!',
+                    'role' => 'super_admin',
+                    'phone' => '08159816230',
+                    'is_active' => true,
+                ]);
             }
         } catch (Throwable) {
             // Lanjutkan bila DDL dibatasi

@@ -111,3 +111,36 @@ CREATE TABLE IF NOT EXISTS victim_confirmations (
   INDEX idx_vc_status (condition_status),
   INDEX idx_vc_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  role VARCHAR(40) NOT NULL DEFAULT 'operator_bpbd',
+  phone VARCHAR(30) NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  last_login_at DATETIME NULL,
+  email_verified_at TIMESTAMP NULL,
+  password VARCHAR(255) NOT NULL,
+  remember_token VARCHAR(100) NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS api_usage_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  method VARCHAR(10) NOT NULL,
+  endpoint VARCHAR(180) NOT NULL,
+  query_string VARCHAR(255) NULL,
+  status_code SMALLINT UNSIGNED NOT NULL DEFAULT 200,
+  duration_ms INT UNSIGNED NOT NULL DEFAULT 0,
+  ip_address VARCHAR(45) NULL,
+  source_type VARCHAR(30) NOT NULL DEFAULT 'web_browser',
+  user_agent VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_api_endpoint (endpoint),
+  INDEX idx_api_status (status_code),
+  INDEX idx_api_source (source_type),
+  INDEX idx_api_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
