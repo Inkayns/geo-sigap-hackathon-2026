@@ -35,7 +35,7 @@ data class SarBeaconRecord(
 object SarBeaconStore {
     private const val PREFS_NAME = "geosigap_prefs"
     private const val KEY_BEACONS = "sar_beacons_json"
-    const val DEFAULT_BFF_SERVER_URL = "http://10.20.100.90/geonova"
+    const val DEFAULT_BFF_SERVER_URL = "https://geosigap.web.id"
     private val idLocale = Locale.forLanguageTag("id-ID")
 
     private val _records = MutableStateFlow<List<SarBeaconRecord>>(emptyList())

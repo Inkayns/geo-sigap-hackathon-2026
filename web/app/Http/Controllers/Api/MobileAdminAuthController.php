@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
+
+class MobileAdminAuthController extends Controller
+{
+    private function ensureDefaultAdmin(): void
+    {
+        try {
+            if (Schema::hasTable('users')) {
+                Schema::table('users', function (Blueprint $table) {
+                    if (! Schema::hasColumn('users', 'role')) {
+                        $table->string('role', 40)->default('operator_bpbd')->after('email');
+                    }
+                    if (! Schema::hasColumn('users', 'phone')) {
+                        $table->string('phone', 30)->nullable()->after('role');
+                    }
+                    if (! Schema::hasColumn('users', 'is_active')) {
+                        $table->boolean('is_active')->default(true)->after('phone');
+                    }
+                    if (! Schema::hasColumn('users', 'last_login_at')) {
+                        $table->dateTime('last_login_at')->nullable()->after('is_active');
+                    }
+                });
+
+                if (! User::where('email', 'admin@geosigap.web.id')->exists()) {
+                    User::create([
+                        'name' => 'Erick Yusiandra',
+                        'email' => 'admin@geosigap.web.id',
+                        'password' => 'Geosigap2026!',
+                        'role' => 'super_admin',
+                        'phone' => '08159816230',
+                        'is_active' => true,
+                    ]);
+                }
+            }
+        } catch (Throwable) {
+            // Lanjutkan bila DDL dibatasi
+        }
+    }
+
+    public function login(Request $request): JsonResponse
+    {
+        $this->ensureDefaultAdmin();
+
+        $email = trim((string) $request->input('email', ''));
+        $password = (string) $request->input('password', '');
+
+        if ($email === '' || $password === '') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Email dan kata sandi wajib diisi.',
+            ], 422);
+        }
+
+        $user = User::where('email', $email)->first();
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Email atau kata sandi administrator tidak sesuai.',
+            ], 401);
+        }
+
+        $rawActive = $user->getRawOriginal('is_active');
+        if ($rawActive === 0 || $rawActive === '0' || $rawActive === false) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Akun administrator ini sedang dinonaktifkan.',
+            ], 403);
+        }
+
+        try {
+            if (Schema::hasColumn('users', 'last_login_at')) {
+                $user->last_login_at = now();
+                $user->save();
+            }
+        } catch (Throwable) {
+            // Abaikan bila kolom belum tersedia
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Login administrator berhasil.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role ?? 'super_admin',
+            ],
+        ]);
+    }
+}

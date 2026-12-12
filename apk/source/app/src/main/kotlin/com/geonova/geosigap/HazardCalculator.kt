@@ -1613,6 +1613,64 @@ object HazardCalculator {
         }.getOrElse { e -> Pair(false, "Gagal memperbarui: ${e.message ?: "cek koneksi"}") }
     }
 
+    data class AdminLoginResult(
+        val ok: Boolean,
+        val message: String,
+        val name: String = "",
+        val email: String = "",
+        val role: String = ""
+    )
+
+    suspend fun loginAdminSql(serverUrl: String, email: String, password: String): AdminLoginResult = withContext(Dispatchers.IO) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isEmpty() || password.isEmpty()) {
+            return@withContext AdminLoginResult(false, "Email dan kata sandi wajib diisi.")
+        }
+        val base = serverUrl.trim().trimEnd('/')
+        if (base.isNotEmpty()) {
+            val remote = runCatching {
+                val payload = JSONObject().apply {
+                    put("email", cleanEmail)
+                    put("password", password)
+                }
+                val conn = (URL("$base/api/admin_login.php").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 5000
+                    readTimeout = 7000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+                val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                conn.disconnect()
+                val root = JSONObject(raw)
+                val u = root.optJSONObject("user")
+                AdminLoginResult(
+                    ok = root.optBoolean("ok", false),
+                    message = root.optString("message", if (root.optBoolean("ok", false)) "Login berhasil." else "Login gagal."),
+                    name = u?.optString("name", "Administrator").orEmpty(),
+                    email = u?.optString("email", cleanEmail).orEmpty(),
+                    role = u?.optString("role", "super_admin").orEmpty()
+                )
+            }.getOrNull()
+            if (remote != null) return@withContext remote
+        }
+        // Fallback offline bila server BFF lokal belum aktif
+        if (cleanEmail.equals("admin@geosigap.web.id", ignoreCase = true) && password == "Geosigap2026!") {
+            AdminLoginResult(
+                ok = true,
+                message = "Login administrator (mode offline).",
+                name = "Erick Yusiandra",
+                email = "admin@geosigap.web.id",
+                role = "super_admin"
+            )
+        } else {
+            AdminLoginResult(false, "Email atau kata sandi administrator tidak sesuai (atau server BFF belum terhubung).")
+        }
+    }
+
     private fun fetchRainfall24h(lat: Double, lng: Double): Double {
         val url = String.format(
             Locale.US,

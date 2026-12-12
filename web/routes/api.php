@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BroadcastController;
 use App\Http\Controllers\Api\CitizenController;
 use App\Http\Controllers\Api\ConfirmationController;
 use App\Http\Controllers\Api\MagmaController;
+use App\Http\Controllers\Api\MobileAdminAuthController;
 use App\Http\Controllers\Api\SarBeaconController;
 use App\Http\Controllers\Api\SecurityVaultController;
 use Illuminate\Support\Facades\Route;
@@ -54,4 +55,8 @@ foreach (['/confirm-status', '/confirm_status.php'] as $path) {
 foreach (['/security-audit', '/security_audit.php'] as $path) {
     Route::get($path, [SecurityVaultController::class, 'audit']);
     Route::post($path, [SecurityVaultController::class, 'handlePost']);
+}
+
+foreach (['/admin-login', '/admin_login.php'] as $path) {
+    Route::post($path, [MobileAdminAuthController::class, 'login']);
 }

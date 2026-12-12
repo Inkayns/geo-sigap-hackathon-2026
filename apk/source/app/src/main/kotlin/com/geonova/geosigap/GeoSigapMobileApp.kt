@@ -72,7 +72,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -157,11 +160,20 @@ fun GeoSigapMobileApp() {
 
     val initialUrl = remember {
         val saved = prefs.getString("server_url", "")?.trim().orEmpty()
-        if (saved.isNotBlank()) saved else SarBeaconStore.DEFAULT_BFF_SERVER_URL
+        val isLegacyLocal = saved.contains("10.20.100.90") || saved.contains("localhost") || saved.contains("127.0.0.1")
+        if (saved.isNotBlank() && !isLegacyLocal) {
+            saved
+        } else {
+            prefs.edit().putString("server_url", SarBeaconStore.DEFAULT_BFF_SERVER_URL).apply()
+            SarBeaconStore.DEFAULT_BFF_SERVER_URL
+        }
     }
     var serverUrl by remember { mutableStateOf(initialUrl) }
     var autoMonitorEnabled by remember { mutableStateOf(prefs.getBoolean("auto_monitor_enabled", true)) }
     var lastAutoTriggerLabel by remember { mutableStateOf("Siaga menerima sinyal otomatis server & MAGMA ≤10 km") }
+    var adminSessionEmail by remember { mutableStateOf(prefs.getString("admin_email", "") ?: "") }
+    var adminSessionName by remember { mutableStateOf(prefs.getString("admin_name", "") ?: "") }
+    var adminSessionRole by remember { mutableStateOf(prefs.getString("admin_role", "") ?: "") }
 
     // Studio Uji 4 Level x 4 Zona State (mendukung seluruh 69 gunung api)
     var selectedTestVolcano by remember {
@@ -360,7 +372,7 @@ fun GeoSigapMobileApp() {
                 val deliverNote = listOf(waSummary, emSummary).filter { it.isNotBlank() }.joinToString(" · ")
                 testStatusText = "✓ ${vol.name} Level $level selesai ($deliverNote)."
             } else {
-                testStatusText = "Server BFF ($serverUrl) tidak terjangkau — WA/Email butuh 1 Wi-Fi dengan XAMPP. Alarm lokal tetap dijalankan."
+                testStatusText = "Server BFF ($serverUrl) tidak terjangkau — pastikan koneksi internet aktif. Alarm lokal tetap dijalankan."
             }
 
             if (level >= 2) {
@@ -541,6 +553,36 @@ fun GeoSigapMobileApp() {
 
                 2 -> MobileAdminVaultTab(
                     serverUrl = serverUrl,
+                    adminEmail = adminSessionEmail,
+                    adminName = adminSessionName,
+                    adminRole = adminSessionRole,
+                    onAdminLogin = { email, password, onDone ->
+                        scope.launch {
+                            val res = HazardCalculator.loginAdminSql(serverUrl, email, password)
+                            if (res.ok) {
+                                adminSessionEmail = res.email
+                                adminSessionName = res.name
+                                adminSessionRole = res.role
+                                prefs.edit()
+                                    .putString("admin_email", res.email)
+                                    .putString("admin_name", res.name)
+                                    .putString("admin_role", res.role)
+                                    .apply()
+                                syncAllFromServer()
+                            }
+                            onDone(res.ok, res.message)
+                        }
+                    },
+                    onAdminLogout = {
+                        adminSessionEmail = ""
+                        adminSessionName = ""
+                        adminSessionRole = ""
+                        prefs.edit()
+                            .remove("admin_email")
+                            .remove("admin_name")
+                            .remove("admin_role")
+                            .apply()
+                    },
                     onSaveServerUrl = { newUrl ->
                         serverUrl = newUrl
                         prefs.edit().putString("server_url", newUrl).apply()
@@ -1268,6 +1310,11 @@ private fun ZoneKpiChip(label: String, value: String, accent: Color, bg: Color, 
 @Composable
 private fun MobileAdminVaultTab(
     serverUrl: String,
+    adminEmail: String,
+    adminName: String,
+    adminRole: String,
+    onAdminLogin: (String, String, (Boolean, String) -> Unit) -> Unit,
+    onAdminLogout: () -> Unit,
     onSaveServerUrl: (String) -> Unit,
     autoMonitorEnabled: Boolean,
     onToggleAutoMonitor: (Boolean) -> Unit,
@@ -1279,6 +1326,140 @@ private fun MobileAdminVaultTab(
     onDeleteCitizen: (Int, (Boolean, String) -> Unit) -> Unit,
     onToggleCitizenLive: (Int, (Boolean, String) -> Unit) -> Unit
 ) {
+    if (adminEmail.isBlank()) {
+        var emailInput by remember { mutableStateOf("admin@geosigap.web.id") }
+        var passwordInput by remember { mutableStateOf("") }
+        var showPassword by remember { mutableStateOf(false) }
+        var loginError by remember { mutableStateOf("") }
+        var isLoggingIn by remember { mutableStateOf(false) }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, BorderSoft),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_geonova),
+                            contentDescription = "Logo GEO-SIGAP",
+                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp))
+                        )
+                        Column {
+                            Text("GEO-SIGAP", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = NavyDark)
+                            Text("Portal Administrator & Pelaporan Kebencanaan", fontSize = 11.sp, color = MutedText)
+                        }
+                    }
+
+                    HorizontalDivider(color = BorderSoft)
+
+                    Text("Masuk Administrator", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = NavyDark)
+                    Text(
+                        "Kelola database kependudukan SQL, log beacon SAR, dan konfigurasi server BFF terenkripsi.",
+                        fontSize = 12.sp,
+                        color = MutedText,
+                        lineHeight = 17.sp
+                    )
+
+                    if (loginError.isNotBlank()) {
+                        Surface(
+                            color = Color(0xFFFEF2F2),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                loginError,
+                                color = DangerRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = emailInput,
+                        onValueChange = {
+                            emailInput = it
+                            loginError = ""
+                        },
+                        label = { Text("Email Administrator", fontSize = 12.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = passwordInput,
+                        onValueChange = {
+                            passwordInput = it
+                            loginError = ""
+                        },
+                        label = { Text("Kata Sandi", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            TextButton(onClick = { showPassword = !showPassword }) {
+                                Text(if (showPassword) "Sembunyi" else "Lihat", fontSize = 11.sp, color = RoyalBlue)
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Button(
+                        onClick = {
+                            isLoggingIn = true
+                            loginError = ""
+                            onAdminLogin(emailInput, passwordInput) { ok, msg ->
+                                isLoggingIn = false
+                                if (!ok) loginError = msg
+                            }
+                        },
+                        enabled = !isLoggingIn,
+                        colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                    ) {
+                        if (isLoggingIn) {
+                            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        } else {
+                            Text("Masuk ke Portal Administrator", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                        }
+                    }
+
+                    Surface(
+                        color = Color(0xFFF0F6FF),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RoyalBlue.copy(alpha = 0.22f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Akun Login Administrator:", fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp, color = NavyDark)
+                            Text("Super Admin: admin@geosigap.web.id / Geosigap2026!", fontSize = 11.5.sp, color = Color(0xFF1E3A8A))
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     var subTab by remember { mutableIntStateOf(0) }
     var urlInput by remember(serverUrl) { mutableStateOf(serverUrl) }
     var citizenSearch by remember { mutableStateOf("") }
@@ -1345,6 +1526,46 @@ private fun MobileAdminVaultTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        // Header Sesi Administrator + Tombol Keluar
+        item {
+            Surface(
+                color = Color(0xFFEFF6FF),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, RoyalBlue.copy(alpha = 0.25f))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            adminName.ifBlank { "Administrator" },
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = NavyDark
+                        )
+                        Text(
+                            "$adminEmail · ${adminRole.ifBlank { "super_admin" }}",
+                            fontSize = 10.5.sp,
+                            color = MutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onAdminLogout,
+                        border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Text("Keluar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DangerRed)
+                    }
+                }
+            }
+        }
+
         // Segmented Sub-Tab Admin Vault
         item {
             Surface(
@@ -1845,5 +2066,102 @@ private fun requestDeviceLocation(context: Context, onResult: (Location?) -> Uni
         }
     } catch (_: Throwable) {
         onResult(null)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun PreviewAndroidLoginAdmin() {
+    Box(modifier = Modifier.fillMaxSize().background(BgCanvas)) {
+        MobileAdminVaultTab(
+            serverUrl = "https://geosigap.web.id",
+            adminEmail = "",
+            adminName = "",
+            adminRole = "",
+            onAdminLogin = { _, _, _ -> },
+            onAdminLogout = {},
+            onSaveServerUrl = {},
+            autoMonitorEnabled = true,
+            onToggleAutoMonitor = {},
+            citizensSummary = HazardCalculator.CitizensSqlSummary(),
+            sqlConfirmations = emptyList(),
+            audit = SecurityAuditState(),
+            onRefreshAll = {},
+            onAddCitizen = { _, _, _, _, _, _, _ -> },
+            onDeleteCitizen = { _, _ -> },
+            onToggleCitizenLive = { _, _ -> }
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun PreviewAndroidAdminVault() {
+    val sampleRows = listOf(
+        HazardCalculator.CitizenSqlRow(1, "Erick Yusiandra", "Kalianda", "Desa Rajabasa", "628159816230", "erickyusiandra@gmail.com", "Warga", "Lapangan Korpri Kalianda", "G. Anak Krakatau", true),
+        HazardCalculator.CitizenSqlRow(2, "Bpk. Hendra Kurniawan", "Pronojiwo", "Desa Supiturang", "6281231004001", "hendra@example.id", "Relawan", "Lapangan Pronojiwo", "G. Semeru", false),
+        HazardCalculator.CitizenSqlRow(3, "Ibu Siti Rahmawati", "Pakem", "Desa Hargobinangun", "6281231004002", "siti@example.id", "Warga", "Balai Desa Pakem", "G. Merapi", false)
+    )
+    Box(modifier = Modifier.fillMaxSize().background(BgCanvas)) {
+        MobileAdminVaultTab(
+            serverUrl = "https://geosigap.web.id",
+            adminEmail = "admin@geosigap.web.id",
+            adminName = "Erick Yusiandra",
+            adminRole = "super_admin",
+            onAdminLogin = { _, _, _ -> },
+            onAdminLogout = {},
+            onSaveServerUrl = {},
+            autoMonitorEnabled = true,
+            onToggleAutoMonitor = {},
+            citizensSummary = HazardCalculator.CitizensSqlSummary(total = 32, zones = 12, waOnly = 10, waEmail = 22, liveCount = 2, rows = sampleRows),
+            sqlConfirmations = emptyList(),
+            audit = SecurityAuditState(),
+            onRefreshAll = {},
+            onAddCitizen = { _, _, _, _, _, _, _ -> },
+            onDeleteCitizen = { _, _ -> },
+            onToggleCitizenLive = { _, _ -> }
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+fun PreviewAndroidUjiSistem() {
+    val sampleVol = VolcanoLiveReport(
+        code = "MER",
+        name = "G. Merapi",
+        region = "DI Yogyakarta & Jawa Tengah",
+        elevation = 2968,
+        level = 3,
+        lat = -7.541,
+        lng = 110.446,
+        krbRadiusKm = 5.0,
+        dateText = "12 Des 2026",
+        observer = "PVMBG",
+        visual = "Teramati asap kawah putih sedang.",
+        seismic = "Gempa guguran terpantau.",
+        recommendation = "Masyarakat agar menjauhi daerah bahaya.",
+        photoUrl = ""
+    )
+    Box(modifier = Modifier.fillMaxSize().background(BgCanvas)) {
+        MobileTestingStudioTab(
+            allVolcanoes = listOf(sampleVol),
+            selectedVolcano = sampleVol,
+            onSelectVolcano = {},
+            extraWa = "08159816230",
+            onExtraWaChange = {},
+            extraEmail = "erickyusiandra@gmail.com",
+            onExtraEmailChange = {},
+            activeZoneKey = "zona_1_dekat",
+            onChangeZoneKey = {},
+            activeFormat = "wa",
+            onChangeFormat = {},
+            isBusy = false,
+            statusText = "Pilih gunung & level di bawah untuk mengirim pesan WA/Email sekaligus menguji alarm.",
+            result = null,
+            isRinging = false,
+            onStopAlarm = {},
+            onRunLevel = {}
+        )
     }
 }
